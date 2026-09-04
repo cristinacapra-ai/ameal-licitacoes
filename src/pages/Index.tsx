@@ -59,20 +59,21 @@ export default function Index() {
     'https://www.petronect.com.br/irj/go/km/docs/pccshrcontent/Site%20Content%20(Legacy)/Portal2018/pt/lista_licitacoes_publicadas_ft.html'
   const syncPetronect = async () => {
     setSyncing(true)
-    setSyncMessage('Consultando oportunidades públicas do Petronect...')
+    setSyncMessage('Consultando o endpoint seguro do Skip Cloud...')
     try {
-      const response = await fetch(petronectUrl, { mode: 'cors' })
+      const response = await fetch('/backend/v1/petronect/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: petronectUrl }),
+      })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const html = await response.text()
-      const count = (html.match(/lista|oportunidade/gi) || []).length
+      const result = await response.json()
       setSyncMessage(
-        count > 0
-          ? `Fonte Petronect consultada. ${count} referências encontradas; revisão e importação estruturada serão ativadas na próxima camada.`
-          : 'Petronect respondeu sem oportunidades estruturadas.',
+        `Sincronização concluída: ${result.imported ?? 0} oportunidade(s) importada(s).`,
       )
     } catch {
       setSyncMessage(
-        'O Petronect bloqueou a leitura direta no navegador. A coleta precisa rodar por um endpoint seguro do Skip Cloud, sem criar dados fictícios.',
+        'Endpoint seguro ainda não provisionado no Skip Cloud. Nenhuma oportunidade foi criada; a próxima etapa é aplicar a migration e o hook server-side.',
       )
     } finally {
       setSyncing(false)
