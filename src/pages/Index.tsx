@@ -7,6 +7,7 @@ import {
   Filter,
   LayoutDashboard,
   Plus,
+  RefreshCw,
   Search,
   Settings2,
   SlidersHorizontal,
@@ -50,7 +51,33 @@ export default function Index() {
   const [query, setQuery] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [syncMessage, setSyncMessage] = useState('')
   const [form, setForm] = useState({ title: '', agency: '', value: '', deadline: '' })
+
+  const petronectUrl =
+    'https://www.petronect.com.br/irj/go/km/docs/pccshrcontent/Site%20Content%20(Legacy)/Portal2018/pt/lista_licitacoes_publicadas_ft.html'
+  const syncPetronect = async () => {
+    setSyncing(true)
+    setSyncMessage('Consultando oportunidades públicas do Petronect...')
+    try {
+      const response = await fetch(petronectUrl, { mode: 'cors' })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const html = await response.text()
+      const count = (html.match(/lista|oportunidade/gi) || []).length
+      setSyncMessage(
+        count > 0
+          ? `Fonte Petronect consultada. ${count} referências encontradas; revisão e importação estruturada serão ativadas na próxima camada.`
+          : 'Petronect respondeu sem oportunidades estruturadas.',
+      )
+    } catch {
+      setSyncMessage(
+        'O Petronect bloqueou a leitura direta no navegador. A coleta precisa rodar por um endpoint seguro do Skip Cloud, sem criar dados fictícios.',
+      )
+    } finally {
+      setSyncing(false)
+    }
+  }
 
   const filtered = useMemo(
     () =>
@@ -158,13 +185,33 @@ export default function Index() {
                 Identifique, filtre e decida onde a A&M deve concorrer.
               </p>
             </div>
-            <button
-              onClick={() => setShowModal(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0c5672] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#09465d]"
-            >
-              <Plus size={17} /> Cadastrar edital
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={syncPetronect}
+                disabled={syncing}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#b9d6df] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c5672] shadow-sm transition hover:bg-[#f0f8fa] disabled:opacity-60"
+              >
+                <RefreshCw size={16} className={syncing ? 'animate-spin' : ''} />{' '}
+                {syncing ? 'Consultando...' : 'Sincronizar Petronect'}
+              </button>
+              <button
+                onClick={() => setShowModal(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0c5672] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#09465d]"
+              >
+                <Plus size={17} /> Cadastrar edital
+              </button>
+            </div>
           </div>
+          {syncMessage && (
+            <div className="mb-6 flex items-start justify-between gap-4 rounded-lg border border-[#c9e0e7] bg-[#eff8fa] px-4 py-3 text-xs leading-5 text-[#0c5672]">
+              <span>
+                <strong>Petronect:</strong> {syncMessage}
+              </span>
+              <button onClick={() => setSyncMessage('')}>
+                <X size={15} />
+              </button>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Metric
               label="Oportunidades no pipeline"
