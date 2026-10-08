@@ -1,13 +1,13 @@
 migrate(
   (app) => {
     const collection = app.findCollectionByNameOrId('_pb_users_auth_')
-    // Keep the existing account-authentication rules unchanged; close only public account creation.
+    // F1-T048 / SPEC-1-107: close public signup — account creation only by ADMIN (superuser).
     collection.createRule = null
     app.save(collection)
   },
   (app) => {
     const collection = app.findCollectionByNameOrId('_pb_users_auth_')
-    // Restore the public default that existed before this migration.
+    // Restore the previous public default.
     collection.createRule = ''
     app.save(collection)
   },
