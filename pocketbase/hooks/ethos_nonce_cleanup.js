@@ -1,20 +1,17 @@
-// F1-T048 / SPEC-1-107 — purge expired nonces (TTL cleanup).
-// Runs every 10 minutes (platform minimum wake interval).
+// F1-T048 / SPEC-1-107 — delete expired replay nonces, respecting the 10-minute platform wake floor.
 cronAdd('ethos_nonce_cleanup', '*/10 * * * *', () => {
-  const nowIso = new Date().toISOString()
+  const cutoff = new Date().toISOString().replace('T', ' ')
   try {
     const expired = $app.findRecordsByFilter(
       'ethos_nonces',
-      'expires_at < {:now}',
+      'expires_at < {:cutoff}',
       '-created',
-      200,
+      500,
       0,
-      { now: nowIso },
+      { cutoff },
     )
-    for (const rec of expired) {
-      $app.delete(rec)
-    }
+    for (const record of expired) $app.delete(record)
   } catch (err) {
-    $app.logger().error('ethos_nonce_cleanup failed', 'error', String(err))
+    $app.logger().error('f1t048_nonce_cleanup failed', 'error', String(err))
   }
 })

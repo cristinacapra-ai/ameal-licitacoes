@@ -34,7 +34,9 @@ routerAdd(
       return e.unauthorizedError('nonce ausente ou invalido')
     }
 
-    // 4) Rate limit: valid requests are counted via stored nonces (60/min).
+    // 4) Rate limit: count nonces stored in the last 60 seconds (60/min cap).
+    //    PocketBase stores autodate with a space separator; the cutoff must match it.
+    const cutoff = new Date((now - 60) * 1000).toISOString().replace('T', ' ')
     let recent
     try {
       recent = $app.findRecordsByFilter(
@@ -43,9 +45,10 @@ routerAdd(
         '-created',
         200,
         0,
-        { cutoff: new Date((now - 60) * 1000).toISOString() },
+        { cutoff: cutoff },
       )
-    } catch (_) {
+    } catch (err) {
+      $app.logger().error('f1t048_ethos: rate window query failed', 'error', String(err))
       recent = []
     }
     if (recent.length >= 60) {
