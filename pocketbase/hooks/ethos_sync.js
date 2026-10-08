@@ -19,9 +19,9 @@ routerAdd(
     }
 
     // Deny absent/invalid Bearer before reading or mutating any data.
-    const presented = auth.replace(/^Bearer\\s+/i, '')
+    const presented = auth.replace(/^Bearer\s+/i, '')
     if (!presented || $security.sha256(presented) !== $security.sha256(TOKEN)) {
-      return e.unauthorizedError('credencial ausente ou inválida')
+      return e.unauthorizedError('credencial ausente ou invalida')
     }
 
     // Timestamps are Unix seconds; 300-second skew on both sides is the CA-1-707 window.
@@ -33,7 +33,7 @@ routerAdd(
 
     // Strict nonce syntax/length and unique storage. Nonce remains reserved for the full 300s TTL.
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) {
-      return e.unauthorizedError('nonce ausente ou inválido')
+      return e.unauthorizedError('nonce ausente ou invalido')
     }
     let existing
     try {
@@ -42,7 +42,7 @@ routerAdd(
       existing = null
     }
     if (existing) {
-      return e.unauthorizedError('nonce já utilizado')
+      return e.unauthorizedError('nonce ja utilizado')
     }
 
     try {
@@ -53,7 +53,7 @@ routerAdd(
       $app.save(record)
     } catch (err) {
       $app.logger().error('f1t048_ethos: nonce persistence failed', 'error', String(err))
-      return e.internalServerError('não foi possível registrar a solicitação')
+      return e.internalServerError('nao foi possivel registrar a solicitacao')
     }
 
     // F1-T048 proves identity only; Petronect work remains behind its separate F1-T043 gate.
