@@ -1,73 +1,63 @@
-// F1-T048 / SPEC-1-107 — technical token for the Ethos service on /backend/v1.
-// One route per file; all logic inline (goja VM scoping rules).
-// Secrets required (set via Skip Cloud secrets panel):
-//   ETHOS_TECH_TOKEN   — the shared technical token (rotate every 90 days)
-//   ETHOS_NONCE_TTL_S  — nonce TTL in seconds (default 300)
+// F1-T048 / SPEC-1-107 — technical identity + nonce/replay guard for Ethos.
+// Credentials are kept in Skip Cloud secrets, never in this file:
+//   F1_T048_ETHOS_TOKEN  — rotate/revoke every 90 days
+// The contract's timestamp skew and nonce TTL are 300 seconds (CA-1-707).
 routerAdd(
   'POST',
   '/backend/v1/petronect/sync',
   (e) => {
-    const TOKEN = $secrets.get('ETHOS_TECH_TOKEN') || ''
-    const TTL_RAW = $secrets.get('ETHOS_NONCE_TTL_S') || '300'
-    const TTL = Number(TTL_RAW) || 300
-
+    const TOKEN = $secrets.get('F1_T048_ETHOS_TOKEN') || ''
     const info = e.requestInfo()
     const headers = info.headers || {}
     const auth = String(headers['authorization'] || '')
     const tsRaw = String(headers['x-ethos-timestamp'] || '')
     const nonce = String(headers['x-ethos-nonce'] || '')
 
-    // 1) Bearer token — constant-time-ish compare via sha256 digests.
     if (!TOKEN) {
-      $app.logger().error('ethos_sync: ETHOS_TECH_TOKEN not configured')
+      $app.logger().error('f1t048_ethos: token not configured')
       return e.json(500, { error: 'server_token_not_configured' })
     }
-    const presented = auth.replace(/^Bearer\s+/i, '')
+
+    // Deny absent/invalid Bearer before reading or mutating any data.
+    const presented = auth.replace(/^Bearer\\s+/i, '')
     if (!presented || $security.sha256(presented) !== $security.sha256(TOKEN)) {
-      return e.unauthorizedError('token ausente ou invalido')
+      return e.unauthorizedError('credencial ausente ou inválida')
     }
 
-    // 2) Timestamp inside the window (default +/- 5 min).
+    // Timestamps are Unix seconds; 300-second skew on both sides is the CA-1-707 window.
     const ts = Number(tsRaw)
     const now = Math.floor(Date.now() / 1000)
     if (!tsRaw || !Number.isFinite(ts) || Math.abs(now - ts) > 300) {
       return e.unauthorizedError('timestamp fora da janela')
     }
 
-    // 3) Nonce present, within TTL, never reused (replay denied BEFORE any mutation).
-    if (!nonce || nonce.length < 8 || nonce.length > 128) {
-      return e.unauthorizedError('nonce ausente ou invalido')
+    // Strict nonce syntax/length and unique storage. Nonce remains reserved for the full 300s TTL.
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) {
+      return e.unauthorizedError('nonce ausente ou inválido')
     }
-    let dup
+    let existing
     try {
-      dup = $app.findFirstRecordByData('ethos_nonces', 'nonce', nonce)
+      existing = $app.findFirstRecordByData('ethos_nonces', 'nonce', nonce)
     } catch (_) {
-      dup = null
+      existing = null
     }
-    if (dup) {
-      return e.unauthorizedError('nonce reutilizado (replay negado)')
+    if (existing) {
+      return e.unauthorizedError('nonce já utilizado')
     }
 
-    // 4) Store nonce with expiry for TTL cleanup; revocation = token rotation (90d).
     try {
-      const col = $app.findCollectionByNameOrId('ethos_nonces')
-      const rec = new Record(col)
-      rec.set('nonce', nonce)
-      rec.set('expires_at', new Date((now + TTL) * 1000).toISOString())
-      $app.save(rec)
+      const collection = $app.findCollectionByNameOrId('ethos_nonces')
+      const record = new Record(collection)
+      record.set('nonce', nonce)
+      record.set('expires_at', new Date((now + 300) * 1000).toISOString())
+      $app.save(record)
     } catch (err) {
-      $app.logger().error('ethos_sync: nonce store failed', 'error', String(err))
-      return e.internalServerError('falha ao registrar nonce')
+      $app.logger().error('f1t048_ethos: nonce persistence failed', 'error', String(err))
+      return e.internalServerError('não foi possível registrar a solicitação')
     }
 
-    // 5) Mutating work happens ONLY after all identity checks above.
-    //    F1-T043 owns the actual Petronect gate; this route proves identity only.
-    return e.json(200, {
-      ok: true,
-      identity: 'ethos_technical',
-      nonce_stored: true,
-      note: 'F1-T048 identity proof — no Petronect call performed',
-    })
+    // F1-T048 proves identity only; Petronect work remains behind its separate F1-T043 gate.
+    return e.json(200, { ok: true, identity: 'ethos_technical', nonce_registered: true })
   },
   $apis.bodyLimit(1048576),
 )
