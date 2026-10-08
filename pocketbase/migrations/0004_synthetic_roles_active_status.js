@@ -10,9 +10,12 @@ migrate(
     if (!users.fields.getByName('active')) {
       users.fields.add(new BoolField({ name: 'active' }))
     }
+    // Do not allow end users to self-promote, self-reactivate, or delete their own managed identities.
+    users.updateRule = null
+    users.deleteRule = null
     app.save(users)
 
-    // Preserve access for any pre-existing users when the status field is introduced.
+    // Existing identities stay active while the new status field is introduced.
     const existingUsers = app.findRecordsByFilter('_pb_users_auth_', '', 'id', 500, 0)
     for (const user of existingUsers) {
       user.set('active', true)
@@ -27,7 +30,6 @@ migrate(
         secret: 'F1_T048_USER_PASSWORD',
       },
     ]
-    // Validate all secrets before changing either synthetic identity.
     for (const item of credentials) {
       const password = $secrets.get(item.secret) || ''
       if (password.length < 24) {
@@ -51,6 +53,8 @@ migrate(
     const users = app.findCollectionByNameOrId('_pb_users_auth_')
     if (users.fields.getByName('active')) users.fields.removeByName('active')
     if (users.fields.getByName('profile')) users.fields.removeByName('profile')
+    users.updateRule = 'id = @request.auth.id'
+    users.deleteRule = 'id = @request.auth.id'
     app.save(users)
   },
 )
