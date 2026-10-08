@@ -1,8 +1,8 @@
 migrate(
   (app) => {
     const users = app.findCollectionByNameOrId('_pb_users_auth_')
-    // F1-T048 / SPEC-1-107 — synthetic identities with independent credentials.
-    // Both credentials are injected by protected deployment secrets; no password is stored in the migration.
+    // F1-T048 / SPEC-1-107 — ADMIN and USUARIO are synthetic human identities, distinct and seeded only once.
+    // Passwords come from protected Skip Cloud secrets, not from source control or migration literals.
     const seeds = [
       {
         email: 'admin.sintetico@ameal.teste',
