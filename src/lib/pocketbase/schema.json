@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T18:16:54.365Z",
+  "generatedAt": "2026-10-08T18:25:36.668Z",
   "collections": [
     {
       "name": "users",
@@ -8,8 +8,8 @@
         "list": "id = @request.auth.id",
         "view": "id = @request.auth.id",
         "create": null,
-        "update": "id = @request.auth.id",
-        "delete": "id = @request.auth.id"
+        "update": null,
+        "delete": null
       },
       "fields": [
         {
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "profile",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ADMIN", "USUARIO"]
+          "selectValues": [
+            "ADMIN",
+            "USUARIO"
+          ]
         },
         {
           "name": "active",
@@ -85,14 +93,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
