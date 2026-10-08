@@ -1,40 +1,58 @@
 // F1-T048 / SPEC-1-107 — technical identity + nonce/replay guard for Ethos.
 // Credentials are kept in Skip Cloud secrets, never in this file:
 //   F1_T048_ETHOS_TOKEN  — rotate/revoke every 90 days
-// The contract's timestamp skew and nonce TTL are 300 seconds (CA-1-707).
+// Contract (CA-1-707): timestamp skew 300s; nonce TTL 300s; body limit 1 MiB; 60 req/min.
 routerAdd(
   'POST',
   '/backend/v1/petronect/sync',
   (e) => {
     const TOKEN = $secrets.get('F1_T048_ETHOS_TOKEN') || ''
-    const info = e.requestInfo()
-    const headers = info.headers || {}
-    const auth = String(headers['authorization'] || '')
-    const tsRaw = String(headers['x-ethos-timestamp'] || '')
-    const nonce = String(headers['x-ethos-nonce'] || '')
+    const auth = String(e.request.header.get('Authorization') || '')
+    const tsRaw = String(e.request.header.get('X-Ethos-Timestamp') || '')
+    const nonce = String(e.request.header.get('X-Ethos-Nonce') || '')
 
     if (!TOKEN) {
       $app.logger().error('f1t048_ethos: token not configured')
       return e.json(500, { error: 'server_token_not_configured' })
     }
 
-    // Deny absent/invalid Bearer before reading or mutating any data.
-    const presented = auth.replace(/^Bearer\s+/i, '')
+    // 1) Bearer — deny absent/invalid BEFORE reading or mutating any data.
+    const presented = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
     if (!presented || $security.sha256(presented) !== $security.sha256(TOKEN)) {
       return e.unauthorizedError('credencial ausente ou invalida')
     }
 
-    // Timestamps are Unix seconds; 300-second skew on both sides is the CA-1-707 window.
+    // 2) Timestamp inside the 300-second window (Unix seconds).
     const ts = Number(tsRaw)
     const now = Math.floor(Date.now() / 1000)
     if (!tsRaw || !Number.isFinite(ts) || Math.abs(now - ts) > 300) {
       return e.unauthorizedError('timestamp fora da janela')
     }
 
-    // Strict nonce syntax/length and unique storage. Nonce remains reserved for the full 300s TTL.
+    // 3) Strict nonce syntax/length.
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) {
       return e.unauthorizedError('nonce ausente ou invalido')
     }
+
+    // 4) Rate limit: valid requests are counted via stored nonces (60/min).
+    let recent
+    try {
+      recent = $app.findRecordsByFilter(
+        'ethos_nonces',
+        'created >= {:cutoff}',
+        '-created',
+        200,
+        0,
+        { cutoff: new Date((now - 60) * 1000).toISOString() },
+      )
+    } catch (_) {
+      recent = []
+    }
+    if (recent.length >= 60) {
+      throw new TooManyRequestsError('limite de 60 requisicoes por minuto excedido')
+    }
+
+    // 5) Replay: nonce reuse denied BEFORE any mutation.
     let existing
     try {
       existing = $app.findFirstRecordByData('ethos_nonces', 'nonce', nonce)
