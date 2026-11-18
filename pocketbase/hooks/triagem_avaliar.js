@@ -123,6 +123,23 @@ routerAdd(
         resultado = 'REVISAO_HUMANA'
         motivo =
           'Análise da Cristina na triagem — a Direção manteve esta regra em aberto no sistema'
+      } else if (codigo === 'R-SESC-COTACAO') {
+        // CA-1-303/CA-1-304: R$ 25.000 é REFERÊNCIA, nunca corte.
+        const valor = oportunidade.get('valor_apresentado')
+        const temValor = valor !== null && valor !== undefined && Number.isFinite(Number(valor))
+        if (!temValor) {
+          resultado = 'REVISAO_HUMANA'
+          motivo =
+            'Sem valor apresentado: não é possível comparar com a referência de R$ 25.000. Referência não elimina.'
+          faltantes.push('valor apresentado')
+        } else if (Number(valor) > 25000) {
+          resultado = 'REVISAO_HUMANA'
+          motivo =
+            'Valor acima da referência de R$ 25.000 para SESC COTAÇÃO. Referência NÃO reprova: a Operação decide.'
+        } else {
+          resultado = 'APTO'
+          motivo = 'Valor dentro da referência de R$ 25.000 para SESC COTAÇÃO'
+        }
       } else if (codigo === 'R-RODIZIO-PETRONECT') {
         const objeto = (
           oportunidade.getString('servico_objeto') +
@@ -219,13 +236,34 @@ routerAdd(
 
     const overall = temNaoApto ? 'NAO_APTO' : temRevisao ? 'REVISAO_HUMANA' : 'APTO'
 
+    // Prova viva de CA-1-304/305/307: nenhuma regra PENDENTE elimina.
+    const pendentes = criterios.filter((c) => c.estado !== 'APROVADA')
+    const pendentesQueEliminaram = pendentes.filter((c) => c.resultado === 'NAO_APTO')
+    const referenciasQueEliminaram = criterios.filter(
+      (c) =>
+        (c.regra === 'R-SESC-COTACAO' || c.regra === 'R-RODIZIO-PETRONECT') &&
+        c.resultado === 'NAO_APTO',
+    )
+    const contagem = { APTO: 0, NAO_APTO: 0, REVISAO_HUMANA: 0, NAO_APLICAVEL: 0 }
+    for (const c of criterios) {
+      if (contagem[c.resultado] !== undefined) contagem[c.resultado]++
+    }
+
     return e.json(200, {
       ok: true,
       oportunidade: oportunidade.id,
       resultado_geral: overall,
       criterios,
+      contagem,
+      garantias: {
+        regras_pendentes: pendentes.length,
+        regras_pendentes_que_eliminaram: pendentesQueEliminaram.length,
+        referencias_economicas_que_eliminaram: referenciasQueEliminaram.length,
+        nenhuma_pendente_eliminou: pendentesQueEliminaram.length === 0,
+        nenhuma_referencia_eliminou: referenciasQueEliminaram.length === 0,
+      },
       aviso:
-        'Triagem interna. Não confirma participação nem executa ação em portal externo. Dado ausente nunca vira NAO_APTO.',
+        'Triagem interna. Não confirma participação nem executa ação em portal externo. Dado ausente e regra pendente nunca viram NAO_APTO.',
     })
   },
   $apis.requireAuth(),
