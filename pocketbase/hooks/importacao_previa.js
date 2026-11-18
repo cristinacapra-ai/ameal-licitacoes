@@ -23,22 +23,7 @@ routerAdd(
       throw new BadRequestError('formato não aceito: envie .xlsx, .xls ou .csv')
     }
 
-    let hashArquivo = ''
-    let tamanho = 0
-    try {
-      const bytes = arquivo.bytes()
-      tamanho = bytes.length
-      let soma = 0
-      let amostra = ''
-      for (let i = 0; i < bytes.length; i++) {
-        soma = (soma * 31 + bytes[i]) % 2147483647
-        if (i < 4096) amostra += String.fromCharCode(bytes[i])
-      }
-      hashArquivo =
-        'tam' + bytes.length + '-soma' + soma + '-sha' + $security.sha256(amostra).slice(0, 32)
-    } catch (_) {
-      hashArquivo = 'indisponivel'
-    }
+    // O hash é calculado sobre o conteúdo lido, mais abaixo.
 
     const body = e.requestInfo().body || {}
     const abaEscolhida = String(body.aba || '').trim()
@@ -336,6 +321,9 @@ routerAdd(
       porStatus[sk] = (porStatus[sk] || 0) + 1
     }
 
+    // hash sobre o conteúdo lido: mesmo arquivo + mesma aba = mesmo hash (CA-1-201)
+    const hashArquivo = 'sha' + $security.sha256(markdown).slice(0, 40)
+
     $app
       .logger()
       .info(
@@ -354,7 +342,7 @@ routerAdd(
       ok: true,
       previa: true,
       gravou: false,
-      arquivo: { nome, tamanho_bytes: tamanho, hash_sha256: hashArquivo },
+      arquivo: { nome, hash_conteudo: hashArquivo },
       recorte: { aba: abaEscolhida, linha_cabecalho: linhaCabecalho, abas_encontradas: nomesAbas },
       contagens: {
         linhas_lidas: linhas.length,
