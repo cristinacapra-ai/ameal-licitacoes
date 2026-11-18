@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T17:10:12.980Z",
+  "generatedAt": "2026-11-18T17:33:59.048Z",
   "collections": [
     {
       "name": "users",
@@ -120,7 +120,7 @@
         "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
         "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
         "create": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
-        "update": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "update": null,
         "delete": null
       },
       "fields": [
@@ -366,6 +366,102 @@
         "CREATE INDEX idx_oportunidades_status ON oportunidades (status)",
         "CREATE INDEX idx_oportunidades_canal ON oportunidades (canal)",
         "CREATE INDEX idx_oportunidades_data_fim ON oportunidades (data_fim)"
+      ]
+    },
+    {
+      "name": "oportunidade_historico",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true",
+        "view": "@request.auth.id != '' && @request.auth.active = true",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "oportunidade",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "oportunidades"
+        },
+        {
+          "name": "campo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor_anterior",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valor_novo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "autor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "autor_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao_anterior",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao_nova",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_hist_oportunidade ON oportunidade_historico (oportunidade, created DESC)"
       ]
     }
   ]

@@ -935,7 +935,120 @@ function Metric({
   )
 }
 
-function Detalhe({ o, onFechar }: { o: Oportunidade; onFechar: () => void }) {
+function Detalhe({
+  o,
+  onFechar,
+  onAlterado,
+}: {
+  o: Oportunidade
+  onFechar: () => void
+  onAlterado: () => void
+}) {
+  const [historico, setHistorico] = useState<
+    {
+      id: string
+      campo: string
+      valor_anterior?: string
+      valor_novo?: string
+      autor?: string
+      created?: string
+      motivo?: string
+    }[]
+  >([])
+  const [carregandoHist, setCarregandoHist] = useState(true)
+  const [editando, setEditando] = useState(false)
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false)
+  const [erroEdicao, setErroEdicao] = useState('')
+  const [conflito, setConflito] = useState<{ mensagem: string; versao_atual?: number } | null>(null)
+  const [edicao, setEdicao] = useState({
+    status: o.status ?? 'NOVA',
+    proxima_acao: o.proxima_acao ?? '',
+    prazo_pendencia: '',
+    pendencia_critica: Boolean(o.pendencia_critica),
+    prioridade_override: o.prioridade_override ?? '',
+    prioridade_override_motivo: o.prioridade_override_motivo ?? '',
+    motivo: '',
+  })
+
+  const carregarHistorico = useCallback(async () => {
+    setCarregandoHist(true)
+    try {
+      const lista = await pb.collection('oportunidade_historico').getFullList({
+        filter: `oportunidade = "${o.id}"`,
+        sort: '-created',
+      })
+      setHistorico(lista as never)
+    } catch {
+      setHistorico([])
+    } finally {
+      setCarregandoHist(false)
+    }
+  }, [o.id])
+
+  useEffect(() => {
+    carregarHistorico()
+  }, [carregarHistorico])
+
+  const gravar = async () => {
+    setErroEdicao('')
+    setConflito(null)
+    setSalvandoEdicao(true)
+    try {
+      const corpo: Record<string, unknown> = {
+        versao_esperada: (o as { sequencia_alteracao?: number }).sequencia_alteracao ?? 1,
+        status: edicao.status,
+        pendencia_critica: edicao.pendencia_critica,
+      }
+      if (edicao.proxima_acao.trim()) corpo.proxima_acao = edicao.proxima_acao.trim()
+      if (edicao.prazo_pendencia) corpo.prazo_pendencia = edicao.prazo_pendencia
+      if (edicao.motivo.trim()) corpo.motivo = edicao.motivo.trim()
+      if (edicao.prioridade_override !== '' && edicao.prioridade_override !== null) {
+        corpo.prioridade_override = Number(edicao.prioridade_override)
+        if (edicao.prioridade_override_motivo.trim()) {
+          corpo.prioridade_override_motivo = edicao.prioridade_override_motivo.trim()
+        }
+      }
+
+      const resposta = await fetch(
+        `${import.meta.env.VITE_POCKETBASE_URL}/backend/v1/oportunidades/${o.id}/alterar`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: pb.authStore.token },
+          body: JSON.stringify(corpo),
+        },
+      )
+
+      if (resposta.status === 409) {
+        const dados = await resposta.json()
+        setConflito({
+          mensagem: dados.mensagem ?? 'O registro mudou.',
+          versao_atual: dados.versao_atual,
+        })
+        return
+      }
+      if (resposta.status === 401) {
+        setErroEdicao('Sua sessão expirou. Entre novamente.')
+        return
+      }
+      if (resposta.status === 403) {
+        setErroEdicao('Seu perfil não pode fazer esta alteração.')
+        return
+      }
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => ({}))
+        setErroEdicao(dados.message || dados.mensagem || 'Não foi possível gravar a alteração.')
+        return
+      }
+
+      setEditando(false)
+      await carregarHistorico()
+      onAlterado()
+    } catch {
+      setErroEdicao('Não foi possível falar com o servidor agora.')
+    } finally {
+      setSalvandoEdicao(false)
+    }
+  }
   const linhas: [string, string][] = [
     ['Número da oportunidade', o.numero_oportunidade || '—'],
     ['Pasta', o.pasta || '—'],
@@ -1011,6 +1124,158 @@ function Detalhe({ o, onFechar }: { o: Oportunidade; onFechar: () => void }) {
             </div>
           ))}
         </dl>
+
+        <div className="border-t border-slate-100 px-6 py-4">
+          {!editando && (
+            <button
+              onClick={() => setEditando(true)}
+              className="w-full rounded-lg border border-[#b9d6df] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c5672] hover:bg-[#f0f8fa]"
+            >
+              Alterar esta oportunidade
+            </button>
+          )}
+
+          {editando && (
+            <div className="space-y-3">
+              {erroEdicao && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {erroEdicao}
+                </div>
+              )}
+              {conflito && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <strong>Alguém alterou antes de você.</strong> {conflito.mensagem} Sua alteração
+                  não foi gravada. Feche e abra a oportunidade de novo para ver o valor atual.
+                </div>
+              )}
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">Status</span>
+                <select
+                  className={inputCls}
+                  value={edicao.status}
+                  onChange={(e) => setEdicao({ ...edicao, status: e.target.value })}
+                >
+                  {Object.entries(STATUS_LABEL).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">
+                  Próxima ação
+                </span>
+                <input
+                  className={inputCls}
+                  placeholder="O que precisa acontecer agora"
+                  value={edicao.proxima_acao}
+                  onChange={(e) => setEdicao({ ...edicao, proxima_acao: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">
+                  Prazo da pendência (até 24h)
+                </span>
+                <input
+                  type="datetime-local"
+                  className={inputCls}
+                  value={edicao.prazo_pendencia}
+                  onChange={(e) => setEdicao({ ...edicao, prazo_pendencia: e.target.value })}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={edicao.pendencia_critica}
+                  onChange={(e) => setEdicao({ ...edicao, pendencia_critica: e.target.checked })}
+                />
+                Pendência crítica (soma 10 na prioridade)
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-slate-600">
+                    Prioridade manual (0 a 100)
+                  </span>
+                  <input
+                    className={inputCls}
+                    placeholder={`Calculada: ${prioridadeEfetiva(o)}`}
+                    value={edicao.prioridade_override}
+                    onChange={(e) => setEdicao({ ...edicao, prioridade_override: e.target.value })}
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-semibold text-slate-600">
+                    Motivo da prioridade manual
+                  </span>
+                  <input
+                    className={inputCls}
+                    placeholder="Obrigatório se definir prioridade"
+                    value={edicao.prioridade_override_motivo}
+                    onChange={(e) =>
+                      setEdicao({ ...edicao, prioridade_override_motivo: e.target.value })
+                    }
+                  />
+                </label>
+              </div>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold text-slate-600">
+                  Motivo da alteração
+                </span>
+                <input
+                  className={inputCls}
+                  placeholder="Por que esta alteração"
+                  value={edicao.motivo}
+                  onChange={(e) => setEdicao({ ...edicao, motivo: e.target.value })}
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  onClick={() => {
+                    setEditando(false)
+                    setErroEdicao('')
+                    setConflito(null)
+                  }}
+                  className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={gravar}
+                  disabled={salvandoEdicao}
+                  className="rounded-lg bg-[#0c5672] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#09465d] disabled:opacity-60"
+                >
+                  {salvandoEdicao ? 'Gravando...' : 'Gravar alteração'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-slate-100 px-6 py-4">
+          <h4 className="mb-2 text-sm font-bold">Histórico de alterações</h4>
+          {carregandoHist && <p className="text-xs text-slate-400">Carregando...</p>}
+          {!carregandoHist && historico.length === 0 && (
+            <p className="text-xs text-slate-400">Nenhuma alteração registrada ainda.</p>
+          )}
+          {!carregandoHist && historico.length > 0 && (
+            <ul className="max-h-56 space-y-2 overflow-y-auto">
+              {historico.map((h) => (
+                <li key={h.id} className="rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                  <div className="font-semibold text-[#172033]">{h.campo}</div>
+                  <div className="text-slate-600">
+                    {h.valor_anterior || '—'} → {h.valor_novo || '—'}
+                  </div>
+                  <div className="mt-0.5 text-[10px] text-slate-400">
+                    {h.autor}
+                    {h.created ? ` · ${new Date(h.created).toLocaleString('pt-BR')}` : ''}
+                    {h.motivo ? ` · ${h.motivo}` : ''}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         <div className="flex justify-end border-t border-slate-100 px-6 py-4">
           <button
