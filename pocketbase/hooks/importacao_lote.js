@@ -6,321 +6,9 @@
 // RN-205: linha com data inválida, obrigatório vazio ou vocabulário desconhecido fica em exceção.
 // CA-1-202: confirmar cria cada oportunidade aceita uma vez; repetir não cria duplicata.
 // CA-1-205: reverter por ID não apaga oportunidade alterada por pessoa depois.
-
-// ---------------------------------------------------------------------------
-// Leitura e classificação da planilha (mesma regra da prévia da F1-T038)
-// ---------------------------------------------------------------------------
-function lerPlanilha(arquivo, abaEscolhida, linhaCabecalho) {
-  let markdown = ''
-  try {
-    const conv = $documents.toMarkdown({ file: arquivo })
-    markdown = String((conv && conv.markdown) || '')
-  } catch (err) {
-    throw new BadRequestError(
-      'não foi possível ler a planilha. Nenhum dado foi gravado. Detalhe: ' +
-        String((err && err.message) || err),
-    )
-  }
-  if (!markdown.trim()) {
-    throw new BadRequestError('a planilha não devolveu conteúdo legível; nada foi gravado')
-  }
-
-  const blocos = []
-  let atual = { nome: '', linhas: [] }
-  for (const linhaBruta of markdown.split('\n')) {
-    const linha = linhaBruta.trimEnd()
-    const titulo = linha.match(/^#{1,6}\s+(.+)$/)
-    if (titulo) {
-      if (atual.linhas.length || atual.nome) blocos.push(atual)
-      atual = { nome: titulo[1].trim(), linhas: [] }
-      continue
-    }
-    if (linha.trim().startsWith('|')) atual.linhas.push(linha.trim())
-  }
-  if (atual.linhas.length || atual.nome) blocos.push(atual)
-
-  const abas = blocos.filter((b) => b.linhas.length > 0)
-  const nomesAbas = abas.map((b) => b.nome || 'Aba 1')
-  if (abas.length === 0) throw new BadRequestError('nenhuma tabela foi encontrada na planilha')
-  if (!abaEscolhida) {
-    throw new BadRequestError('escolha a aba do recorte. Abas encontradas: ' + nomesAbas.join(', '))
-  }
-  const idxAba = nomesAbas.indexOf(abaEscolhida)
-  if (idxAba === -1) {
-    throw new BadRequestError(
-      'aba "' + abaEscolhida + '" não encontrada. Abas encontradas: ' + nomesAbas.join(', '),
-    )
-  }
-
-  const celulas = (linha) =>
-    linha
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split('|')
-      .map((c) => c.trim().replace(/\\\|/g, '|'))
-
-  const tabela = abas[idxAba].linhas
-  const ehSeparador = (linha) => /^\|[\s:\-|]+\|$/.test(linha)
-  const corpo = tabela.filter((l) => !ehSeparador(l))
-  if (corpo.length < linhaCabecalho) {
-    throw new BadRequestError('a aba escolhida não tem o cabeçalho na linha indicada')
-  }
-
-  const cabecalho = celulas(corpo[linhaCabecalho - 1]).map((c) => c.toLowerCase())
-  const col = {}
-  cabecalho.forEach((nomeCol, i) => {
-    if (nomeCol) col[nomeCol] = i
-  })
-
-  const pegar = (linhaCelulas, nomeCol) => {
-    const i = col[nomeCol.toLowerCase()]
-    if (i === undefined) return ''
-    const v = linhaCelulas[i]
-    if (v === undefined || v === null) return ''
-    return String(v).trim()
-  }
-
-  const mapCanal = {
-    'petronect público': 'PETRONECT_PUBLICO',
-    'petronect publico': 'PETRONECT_PUBLICO',
-    'petronect direto': 'PETRONECT_DIRETO',
-    sesc: 'SESC',
-    outro: 'OUTRO',
-  }
-  const mapStatus = {
-    nova: 'NOVA',
-    'em triagem': 'EM_TRIAGEM',
-    'pendente de confirmação': 'PENDENTE_DE_CONFIRMACAO',
-    'pendente de confirmacao': 'PENDENTE_DE_CONFIRMACAO',
-    'aguardando validação': 'AGUARDANDO_VALIDACAO',
-    'aguardando validacao': 'AGUARDANDO_VALIDACAO',
-    'pronta para orçamento': 'PRONTA_PARA_ORCAMENTO',
-    'pronta para orcamento': 'PRONTA_PARA_ORCAMENTO',
-    encaminhada: 'ENCAMINHADA',
-    declinada: 'DECLINADA',
-    vencida: 'VENCIDA',
-    encerrada: 'ENCERRADA',
-  }
-  const mapModalidade = {
-    'pregão eletrônico': 'PREGAO_ELETRONICO',
-    'pregao eletronico': 'PREGAO_ELETRONICO',
-    'pregão presencial': 'PREGAO_PRESENCIAL',
-    'pregao presencial': 'PREGAO_PRESENCIAL',
-    concorrência: 'CONCORRENCIA',
-    concorrencia: 'CONCORRENCIA',
-    convite: 'CONVITE',
-    dispensa: 'DISPENSA',
-    inexigibilidade: 'INEXIGIBILIDADE',
-    cotação: 'COTACAO',
-    cotacao: 'COTACAO',
-    outra: 'OUTRA',
-  }
-
-  const isoValido = (ano, mes, dia) => {
-    const a = Number(ano)
-    const m = Number(mes)
-    const d = Number(dia)
-    const dt = new Date(Date.UTC(a, m - 1, d))
-    const ok = dt.getUTCFullYear() === a && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
-    return ok ? dt.toISOString().slice(0, 10) : null
-  }
-
-  const normalizarData = (texto) => {
-    const t = String(texto || '').trim()
-    if (!t) return { ok: false, motivo: 'data ausente' }
-    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/)
-    if (m) {
-      const iso = isoValido(m[1], m[2], m[3])
-      return iso ? { ok: true, iso } : { ok: false, motivo: 'data inexistente no calendário' }
-    }
-    m = t.match(/^(\d{4})\/(\d{2})\/(\d{2})/)
-    if (m) {
-      const iso = isoValido(m[1], m[2], m[3])
-      return iso ? { ok: true, iso } : { ok: false, motivo: 'data inexistente no calendário' }
-    }
-    m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
-    if (m) {
-      const iso = isoValido(m[3], m[2], m[1])
-      return iso ? { ok: true, iso } : { ok: false, motivo: 'data inexistente no calendário' }
-    }
-    return { ok: false, motivo: 'data em formato não reconhecido' }
-  }
-
-  const linhas = []
-  for (let i = linhaCabecalho; i < corpo.length; i++) {
-    const c = celulas(corpo[i])
-    if (c.every((x) => !x)) continue
-    const numeroLinha = i + 1
-    const excecoes = []
-
-    const canalOriginal = pegar(c, 'Canal')
-    const canal = mapCanal[canalOriginal.toLowerCase()] || ''
-    if (!canal) {
-      excecoes.push({
-        campo: 'canal',
-        motivo: 'canal não reconhecido (não inferimos pelo texto)',
-        valor_original: canalOriginal,
-      })
-    }
-
-    const statusOriginal = pegar(c, 'Status')
-    const status = mapStatus[statusOriginal.toLowerCase()] || ''
-    if (!status) {
-      excecoes.push({
-        campo: 'status',
-        motivo: 'status sem equivalência aprovada',
-        valor_original: statusOriginal,
-      })
-    }
-
-    const modalidadeOriginal = pegar(c, 'Modalidade')
-    const modalidade = mapModalidade[modalidadeOriginal.toLowerCase()] || ''
-    if (!modalidade) {
-      excecoes.push({
-        campo: 'modalidade',
-        motivo: 'modalidade não reconhecida',
-        valor_original: modalidadeOriginal,
-      })
-    }
-
-    const dIni = normalizarData(pegar(c, 'Data Início'))
-    const dFim = normalizarData(pegar(c, 'Data Fim'))
-    if (!dIni.ok) {
-      excecoes.push({
-        campo: 'data_inicio',
-        motivo: dIni.motivo,
-        valor_original: pegar(c, 'Data Início'),
-      })
-    }
-    if (!dFim.ok) {
-      excecoes.push({
-        campo: 'data_fim',
-        motivo: dFim.motivo,
-        valor_original: pegar(c, 'Data Fim'),
-      })
-    }
-    if (dIni.ok && dFim.ok && dFim.iso < dIni.iso) {
-      excecoes.push({
-        campo: 'data_fim',
-        motivo: 'data de fim anterior à data de início',
-        valor_original: pegar(c, 'Data Fim') + ' x ' + pegar(c, 'Data Início'),
-      })
-    }
-
-    const obrigatorios = {
-      Cliente: 'cliente',
-      'Serviço / Objeto': 'servico_objeto',
-      Solicitante: 'solicitante',
-      'Hora Encerramento': 'hora_encerramento',
-      Vigência: 'vigencia',
-      'Nº Oportunidade': 'numero_oportunidade',
-    }
-    for (const rotulo in obrigatorios) {
-      if (!pegar(c, rotulo)) {
-        excecoes.push({
-          campo: obrigatorios[rotulo],
-          motivo: 'campo obrigatório vazio',
-          valor_original: '',
-        })
-      }
-    }
-
-    const numeroOportunidade = pegar(c, 'Nº Oportunidade')
-    const chave = canal && numeroOportunidade ? canal + '::' + numeroOportunidade : ''
-
-    linhas.push({
-      linha: numeroLinha,
-      chave,
-      pasta: pegar(c, 'Pasta'),
-      numero_oportunidade: numeroOportunidade,
-      canal_original: canalOriginal,
-      canal: canal || null,
-      status_original: statusOriginal,
-      status: status || null,
-      modalidade_original: modalidadeOriginal,
-      modalidade: modalidade || null,
-      cliente: pegar(c, 'Cliente'),
-      servico_objeto: pegar(c, 'Serviço / Objeto'),
-      solicitante: pegar(c, 'Solicitante'),
-      data_inicio: dIni.ok ? dIni.iso : null,
-      data_fim: dFim.ok ? dFim.iso : null,
-      hora_encerramento: pegar(c, 'Hora Encerramento'),
-      vigencia: pegar(c, 'Vigência'),
-      valor_apresentado: pegar(c, 'Valor apresentado'),
-      excecoes,
-    })
-  }
-
-  return { markdown, linhas, nomesAbas, aba: abaEscolhida }
-}
-
-// ---------------------------------------------------------------------------
-// Conciliação: compara o que o lote trouxe com o portal neste instante
-// ---------------------------------------------------------------------------
-function conciliar(lote) {
-  const itens = $app.findRecordsByFilter('importacao_lote_itens', 'lote = {:l}', 'linha', 2000, 0, {
-    l: lote.id,
-  })
-
-  const porCanal = {}
-  const porStatus = {}
-  let aindaNoPortal = 0
-  let alteradosPorPessoa = 0
-  let removidos = 0
-  const divergencias = []
-
-  for (const item of itens) {
-    const canal = item.getString('canal') || 'não reconhecido'
-    porCanal[canal] = (porCanal[canal] || 0) + 1
-
-    const idOport = item.getString('oportunidade')
-    if (!idOport) continue
-
-    let registro = null
-    try {
-      registro = $app.findRecordById('oportunidades', idOport)
-    } catch (_) {
-      registro = null
-    }
-
-    if (!registro) {
-      removidos++
-      continue
-    }
-    aindaNoPortal++
-
-    const versaoAgora = registro.getInt('sequencia_alteracao')
-    const versaoLote = item.getInt('versao_criada')
-    if (versaoAgora !== versaoLote && item.getString('classificacao') === 'criada') {
-      alteradosPorPessoa++
-      divergencias.push({
-        linha: item.getInt('linha'),
-        oportunidade: registro.id,
-        tipo: 'edicao_humana_depois_do_lote',
-        versao_no_lote: versaoLote,
-        versao_atual: versaoAgora,
-        status_atual: registro.getString('status'),
-        acao: 'preservar valor humano',
-      })
-    }
-
-    const statusAtual = registro.getString('status') || 'sem status'
-    porStatus[statusAtual] = (porStatus[statusAtual] || 0) + 1
-  }
-
-  return {
-    lote: lote.id,
-    estado_lote: lote.getString('estado'),
-    itens_no_lote: itens.length,
-    ainda_no_portal: aindaNoPortal,
-    alterados_por_pessoa: alteradosPorPessoa,
-    removidos_do_portal: removidos,
-    por_canal: porCanal,
-    por_status: porStatus,
-    divergencias,
-    aviso: 'Conciliação somente leitura. Nenhum valor do portal foi alterado por esta consulta.',
-  }
-}
+//
+// NOTA: toda a lógica fica DENTRO de cada callback — o PocketBase executa os
+// callbacks em outro pool de VM e não enxerga declarações de topo do arquivo.
 
 // ---------------------------------------------------------------------------
 // Rota 1 — confirmar o lote (única via de gravação da importação)
@@ -332,8 +20,6 @@ routerAdd(
     const auth = e.auth
     if (!auth || !auth.id) throw new UnauthorizedError('sessão ausente ou expirada')
     if (auth.getBool('active') === false) throw new ForbiddenError('conta inativa')
-
-    // A confirmação grava dados: alçada não é presumida pela SPEC-1-102.
     const perfil = auth.getString('profile')
     if (perfil !== 'ADMIN' && perfil !== 'USUARIO') {
       throw new ForbiddenError('perfil sem permissão para confirmar lote')
@@ -360,9 +46,251 @@ routerAdd(
     const abaEscolhida = String(body.aba || '').trim()
     const linhaCabecalho = Number(body.linha_cabecalho || 1)
 
-    const leitura = lerPlanilha(arquivo, abaEscolhida, linhaCabecalho)
-    const hashArquivo = 'sha' + $security.sha256(leitura.markdown).slice(0, 40)
-    const chaveLote = 'sha' + $security.sha256(leitura.markdown + '::' + abaEscolhida).slice(0, 40)
+    // ---- converte a planilha em markdown ----
+    let markdown = ''
+    try {
+      const conv = $documents.toMarkdown({ file: arquivo })
+      markdown = String((conv && conv.markdown) || '')
+    } catch (err) {
+      throw new BadRequestError(
+        'não foi possível ler a planilha. Nenhum dado foi gravado. Detalhe: ' +
+          String((err && err.message) || err),
+      )
+    }
+    if (!markdown.trim()) {
+      throw new BadRequestError('a planilha não devolveu conteúdo legível; nada foi gravado')
+    }
+
+    // ---- separa abas e tabelas ----
+    const blocos = []
+    let atual = { nome: '', linhas: [] }
+    for (const linhaBruta of markdown.split('\n')) {
+      const linha = linhaBruta.trimEnd()
+      const titulo = linha.match(/^#{1,6}\s+(.+)$/)
+      if (titulo) {
+        if (atual.linhas.length || atual.nome) blocos.push(atual)
+        atual = { nome: titulo[1].trim(), linhas: [] }
+        continue
+      }
+      if (linha.trim().startsWith('|')) atual.linhas.push(linha.trim())
+    }
+    if (atual.linhas.length || atual.nome) blocos.push(atual)
+
+    const abas = blocos.filter((b) => b.linhas.length > 0)
+    const nomesAbas = abas.map((b) => b.nome || 'Aba 1')
+    if (abas.length === 0) throw new BadRequestError('nenhuma tabela foi encontrada na planilha')
+    if (!abaEscolhida) {
+      throw new BadRequestError(
+        'escolha a aba do recorte. Abas encontradas: ' + nomesAbas.join(', '),
+      )
+    }
+    const idxAba = nomesAbas.indexOf(abaEscolhida)
+    if (idxAba === -1) {
+      throw new BadRequestError(
+        'aba "' + abaEscolhida + '" não encontrada. Abas encontradas: ' + nomesAbas.join(', '),
+      )
+    }
+
+    const celulas = (linha) =>
+      linha
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map((c) => c.trim().replace(/\\\|/g, '|'))
+
+    const tabela = abas[idxAba].linhas
+    const ehSeparador = (linha) => /^\|[\s:\-|]+\|$/.test(linha)
+    const corpo = tabela.filter((l) => !ehSeparador(l))
+    if (corpo.length < linhaCabecalho) {
+      throw new BadRequestError('a aba escolhida não tem o cabeçalho na linha indicada')
+    }
+
+    const cabecalho = celulas(corpo[linhaCabecalho - 1]).map((c) => c.toLowerCase())
+    const col = {}
+    cabecalho.forEach((nomeCol, i) => {
+      if (nomeCol) col[nomeCol] = i
+    })
+    const pegar = (linhaCelulas, nomeCol) => {
+      const i = col[nomeCol.toLowerCase()]
+      if (i === undefined) return ''
+      const v = linhaCelulas[i]
+      if (v === undefined || v === null) return ''
+      return String(v).trim()
+    }
+
+    const mapCanal = {
+      'petronect público': 'PETRONECT_PUBLICO',
+      'petronect publico': 'PETRONECT_PUBLICO',
+      'petronect direto': 'PETRONECT_DIRETO',
+      sesc: 'SESC',
+      outro: 'OUTRO',
+    }
+    const mapStatus = {
+      nova: 'NOVA',
+      'em triagem': 'EM_TRIAGEM',
+      'pendente de confirmação': 'PENDENTE_DE_CONFIRMACAO',
+      'pendente de confirmacao': 'PENDENTE_DE_CONFIRMACAO',
+      'aguardando validação': 'AGUARDANDO_VALIDACAO',
+      'aguardando validacao': 'AGUARDANDO_VALIDACAO',
+      'pronta para orçamento': 'PRONTA_PARA_ORCAMENTO',
+      'pronta para orcamento': 'PRONTA_PARA_ORCAMENTO',
+      encaminhada: 'ENCAMINHADA',
+      declinada: 'DECLINADA',
+      vencida: 'VENCIDA',
+      encerrada: 'ENCERRADA',
+    }
+    const mapModalidade = {
+      'pregão eletrônico': 'PREGAO_ELETRONICO',
+      'pregao eletronico': 'PREGAO_ELETRONICO',
+      'pregão presencial': 'PREGAO_PRESENCIAL',
+      'pregao presencial': 'PREGAO_PRESENCIAL',
+      concorrência: 'CONCORRENCIA',
+      concorrencia: 'CONCORRENCIA',
+      convite: 'CONVITE',
+      dispensa: 'DISPENSA',
+      inexigibilidade: 'INEXIGIBILIDADE',
+      cotação: 'COTACAO',
+      cotacao: 'COTACAO',
+      outra: 'OUTRA',
+    }
+
+    const isoValido = (ano, mes, dia) => {
+      const a = Number(ano)
+      const m = Number(mes)
+      const d = Number(dia)
+      const dt = new Date(Date.UTC(a, m - 1, d))
+      const ok = dt.getUTCFullYear() === a && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+      return ok ? dt.toISOString().slice(0, 10) : null
+    }
+    const normalizarData = (texto) => {
+      const t = String(texto || '').trim()
+      if (!t) return { ok: false, motivo: 'data ausente' }
+      let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/)
+      if (m) {
+        const iso = isoValido(m[1], m[2], m[3])
+        return iso ? { ok: true, iso } : { ok: false, motivo: 'data inexistente no calendário' }
+      }
+      m = t.match(/^(\d{4})\/(\d{2})\/(\d{2})/)
+      if (m) {
+        const iso = isoValido(m[1], m[2], m[3])
+        return iso ? { ok: true, iso } : { ok: false, motivo: 'data inexistente no calendário' }
+      }
+      m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+      if (m) {
+        const iso = isoValido(m[3], m[2], m[1])
+        return iso ? { ok: true, iso } : { ok: false, motivo: 'data inexistente no calendário' }
+      }
+      return { ok: false, motivo: 'data em formato não reconhecido' }
+    }
+
+    // ---- lê as linhas ----
+    const linhas = []
+    for (let i = linhaCabecalho; i < corpo.length; i++) {
+      const c = celulas(corpo[i])
+      if (c.every((x) => !x)) continue
+      const numeroLinha = i + 1
+      const excecoes = []
+
+      const canalOriginal = pegar(c, 'Canal')
+      const canal = mapCanal[canalOriginal.toLowerCase()] || ''
+      if (!canal) {
+        excecoes.push({
+          campo: 'canal',
+          motivo: 'canal não reconhecido (não inferimos pelo texto)',
+          valor_original: canalOriginal,
+        })
+      }
+
+      const statusOriginal = pegar(c, 'Status')
+      const status = mapStatus[statusOriginal.toLowerCase()] || ''
+      if (!status) {
+        excecoes.push({
+          campo: 'status',
+          motivo: 'status sem equivalência aprovada',
+          valor_original: statusOriginal,
+        })
+      }
+
+      const modalidadeOriginal = pegar(c, 'Modalidade')
+      const modalidade = mapModalidade[modalidadeOriginal.toLowerCase()] || ''
+      if (!modalidade) {
+        excecoes.push({
+          campo: 'modalidade',
+          motivo: 'modalidade não reconhecida',
+          valor_original: modalidadeOriginal,
+        })
+      }
+
+      const dIni = normalizarData(pegar(c, 'Data Início'))
+      const dFim = normalizarData(pegar(c, 'Data Fim'))
+      if (!dIni.ok) {
+        excecoes.push({
+          campo: 'data_inicio',
+          motivo: dIni.motivo,
+          valor_original: pegar(c, 'Data Início'),
+        })
+      }
+      if (!dFim.ok) {
+        excecoes.push({
+          campo: 'data_fim',
+          motivo: dFim.motivo,
+          valor_original: pegar(c, 'Data Fim'),
+        })
+      }
+      if (dIni.ok && dFim.ok && dFim.iso < dIni.iso) {
+        excecoes.push({
+          campo: 'data_fim',
+          motivo: 'data de fim anterior à data de início',
+          valor_original: pegar(c, 'Data Fim') + ' x ' + pegar(c, 'Data Início'),
+        })
+      }
+
+      const obrigatorios = {
+        Cliente: 'cliente',
+        'Serviço / Objeto': 'servico_objeto',
+        Solicitante: 'solicitante',
+        'Hora Encerramento': 'hora_encerramento',
+        Vigência: 'vigencia',
+        'Nº Oportunidade': 'numero_oportunidade',
+      }
+      for (const rotulo in obrigatorios) {
+        if (!pegar(c, rotulo)) {
+          excecoes.push({
+            campo: obrigatorios[rotulo],
+            motivo: 'campo obrigatório vazio',
+            valor_original: '',
+          })
+        }
+      }
+
+      const numeroOportunidade = pegar(c, 'Nº Oportunidade')
+      const chave = canal && numeroOportunidade ? canal + '::' + numeroOportunidade : ''
+
+      linhas.push({
+        linha: numeroLinha,
+        chave,
+        pasta: pegar(c, 'Pasta'),
+        numero_oportunidade: numeroOportunidade,
+        canal_original: canalOriginal,
+        canal: canal || null,
+        status_original: statusOriginal,
+        status: status || null,
+        modalidade_original: modalidadeOriginal,
+        modalidade: modalidade || null,
+        cliente: pegar(c, 'Cliente'),
+        servico_objeto: pegar(c, 'Serviço / Objeto'),
+        solicitante: pegar(c, 'Solicitante'),
+        data_inicio: dIni.ok ? dIni.iso : null,
+        data_fim: dFim.ok ? dFim.iso : null,
+        hora_encerramento: pegar(c, 'Hora Encerramento'),
+        vigencia: pegar(c, 'Vigência'),
+        valor_apresentado: pegar(c, 'Valor apresentado'),
+        excecoes,
+      })
+    }
+
+    const hashArquivo = 'sha' + $security.sha256(markdown).slice(0, 40)
+    const chaveLote = 'sha' + $security.sha256(markdown + '::' + abaEscolhida).slice(0, 40)
 
     // ---- idempotência: mesmo arquivo + mesma aba devolve o lote existente ----
     try {
@@ -370,7 +298,7 @@ routerAdd(
         c: chaveLote,
       })
       if (existente) {
-        const itens = $app.findRecordsByFilter(
+        const itensExist = $app.findRecordsByFilter(
           'importacao_lote_itens',
           'lote = {:l}',
           'linha',
@@ -395,7 +323,7 @@ routerAdd(
             duplicadas: existente.getInt('duplicadas'),
             excecoes: existente.getInt('excecoes'),
           },
-          itens: itens.map((i) => ({
+          itens: itensExist.map((i) => ({
             linha: i.getInt('linha'),
             classificacao: i.getString('classificacao'),
             numero_oportunidade: i.getString('numero_oportunidade'),
@@ -411,7 +339,7 @@ routerAdd(
       // não encontrado: segue para gravar
     }
 
-    // ---- complementos do manifesto (campos que a planilha não traz) ----
+    // ---- manifesto: campos que a planilha não traz ----
     let complementos = {}
     try {
       complementos = JSON.parse(String(body.manifesto || '{}'))
@@ -457,7 +385,7 @@ routerAdd(
 
     // ---- classificação (mesma regra da prévia) ----
     const chavesVistas = {}
-    for (const l of leitura.linhas) {
+    for (const l of linhas) {
       if (l.chave) chavesVistas[l.chave] = (chavesVistas[l.chave] || 0) + 1
     }
     const existentes = {}
@@ -470,7 +398,7 @@ routerAdd(
       }
     } catch (_) {}
 
-    for (const l of leitura.linhas) {
+    for (const l of linhas) {
       if (l.excecoes.length > 0) {
         l.classificacao = 'excecao'
       } else if (l.chave && existentes[l.chave]) {
@@ -483,22 +411,16 @@ routerAdd(
       }
     }
 
-    // ---- cabeçalho do lote ----
     const colecaoLotes = $app.findCollectionByNameOrId('importacao_lotes')
     const colecaoItens = $app.findCollectionByNameOrId('importacao_lote_itens')
     const colecaoOport = $app.findCollectionByNameOrId('oportunidades')
 
     const autor = auth.getString('name') || auth.email() || auth.id
     const correlationId = 'lote-' + Date.now()
-    const criadas = leitura.linhas.filter((l) => l.classificacao === 'nova').length
-    const correspondentes = leitura.linhas.filter(
-      (l) => l.classificacao === 'correspondente',
-    ).length
-    const duplicadas = leitura.linhas.filter(
-      (l) => l.classificacao === 'duplicada_na_planilha',
-    ).length
-    const excecoes = leitura.linhas.filter((l) => l.classificacao === 'excecao').length
-
+    const criadas = linhas.filter((l) => l.classificacao === 'nova').length
+    const correspondentes = linhas.filter((l) => l.classificacao === 'correspondente').length
+    const duplicadas = linhas.filter((l) => l.classificacao === 'duplicada_na_planilha').length
+    const excecoes = linhas.filter((l) => l.classificacao === 'excecao').length
     const dataHora = (iso) => (iso ? iso + ' 00:00:00.000Z' : '')
 
     const lote = new Record(colecaoLotes)
@@ -511,7 +433,7 @@ routerAdd(
     lote.set('autor_id', auth.id)
     lote.set('manifesto', JSON.stringify(complementos))
     lote.set('estado', 'CONFIRMADO')
-    lote.set('linhas_lidas', leitura.linhas.length)
+    lote.set('linhas_lidas', linhas.length)
     lote.set('criadas', criadas)
     lote.set('correspondentes', correspondentes)
     lote.set('duplicadas', duplicadas)
@@ -523,7 +445,7 @@ routerAdd(
     const resultadoItens = []
     const assinatura = []
 
-    for (const l of leitura.linhas) {
+    for (const l of linhas) {
       const item = new Record(colecaoItens)
       item.set('lote', lote.id)
       item.set('linha', l.linha)
@@ -676,7 +598,7 @@ routerAdd(
       arquivo: { nome, hash_conteudo: hashArquivo },
       recorte: { aba: abaEscolhida, linha_cabecalho: linhaCabecalho },
       contagens: {
-        linhas_lidas: leitura.linhas.length,
+        linhas_lidas: linhas.length,
         criadas,
         correspondentes,
         duplicadas,
@@ -702,13 +624,83 @@ routerAdd(
     if (auth.getBool('active') === false) throw new ForbiddenError('conta inativa')
 
     const id = String(e.request.pathValue('id') || '')
-    let lote
+    let lote = null
     try {
       lote = $app.findRecordById('importacao_lotes', id)
     } catch (_) {
       throw new NotFoundError('lote não encontrado')
     }
-    return e.json(200, { ok: true, ...conciliar(lote) })
+
+    const itens = $app.findRecordsByFilter(
+      'importacao_lote_itens',
+      'lote = {:l}',
+      'linha',
+      2000,
+      0,
+      { l: lote.id },
+    )
+
+    const porCanal = {}
+    const porStatus = {}
+    let aindaNoPortal = 0
+    let alteradosPorPessoa = 0
+    let removidos = 0
+    const divergencias = []
+
+    for (const item of itens) {
+      const canal = item.getString('canal') || 'não reconhecido'
+      porCanal[canal] = (porCanal[canal] || 0) + 1
+
+      const idOport = item.getString('oportunidade')
+      if (!idOport) continue
+
+      let registro = null
+      try {
+        registro = $app.findRecordById('oportunidades', idOport)
+      } catch (_) {
+        registro = null
+      }
+      if (!registro) {
+        removidos++
+        continue
+      }
+      aindaNoPortal++
+
+      const versaoAgora = registro.getInt('sequencia_alteracao')
+      const versaoNoLote = item.getInt('versao_criada')
+      if (versaoAgora !== versaoNoLote && item.getString('classificacao') === 'criada') {
+        alteradosPorPessoa++
+        divergencias.push({
+          linha: item.getInt('linha'),
+          oportunidade: registro.id,
+          tipo: 'edicao_humana_depois_do_lote',
+          versao_no_lote: versaoNoLote,
+          versao_atual: versaoAgora,
+          status_atual: registro.getString('status'),
+          acao: 'preservar valor humano',
+        })
+      }
+
+      const statusAtual = registro.getString('status') || 'sem status'
+      porStatus[statusAtual] = (porStatus[statusAtual] || 0) + 1
+    }
+
+    return e.json(200, {
+      ok: true,
+      lote: lote.id,
+      estado_lote: lote.getString('estado'),
+      arquivo: lote.getString('arquivo_nome'),
+      hash: lote.getString('arquivo_hash'),
+      checksum: lote.getString('checksum'),
+      itens_no_lote: itens.length,
+      ainda_no_portal: aindaNoPortal,
+      alterados_por_pessoa: alteradosPorPessoa,
+      removidos_do_portal: removidos,
+      por_canal: porCanal,
+      por_status: porStatus,
+      divergencias,
+      aviso: 'Conciliação somente leitura. Nenhum valor do portal foi alterado por esta consulta.',
+    })
   },
   $apis.requireAuth(),
 )
@@ -725,12 +717,10 @@ routerAdd(
     if (auth.getBool('active') === false) throw new ForbiddenError('conta inativa')
 
     const perfil = auth.getString('profile')
-    if (perfil !== 'ADMIN') {
-      throw new ForbiddenError('reverter lote é ação do ADMIN')
-    }
+    if (perfil !== 'ADMIN') throw new ForbiddenError('reverter lote é ação do ADMIN')
 
     const id = String(e.request.pathValue('id') || '')
-    let lote
+    let lote = null
     try {
       lote = $app.findRecordById('importacao_lotes', id)
     } catch (_) {
@@ -746,9 +736,7 @@ routerAdd(
       'linha',
       2000,
       0,
-      {
-        l: lote.id,
-      },
+      { l: lote.id },
     )
 
     let removidas = 0
@@ -777,16 +765,16 @@ routerAdd(
       }
 
       const versaoAgora = registro.getInt('sequencia_alteracao')
-      const versaoLote = item.getInt('versao_criada')
+      const versaoNoLote = item.getInt('versao_criada')
 
-      if (versaoAgora !== versaoLote) {
+      if (versaoAgora !== versaoNoLote) {
         // Alguém trabalhou nesta oportunidade depois do lote: não apagamos.
         item.set('estado_reversao', 'preservada_edicao_humana')
         item.set(
           'detalhe',
           item.getString('detalhe') +
             ' | preservada: alterada por pessoa depois do lote (versão ' +
-            versaoLote +
+            versaoNoLote +
             ' -> ' +
             versaoAgora +
             ')',
@@ -797,7 +785,7 @@ routerAdd(
           linha: item.getInt('linha'),
           oportunidade: idOport,
           decisao: 'preservada_edicao_humana',
-          versao_no_lote: versaoLote,
+          versao_no_lote: versaoNoLote,
           versao_atual: versaoAgora,
         })
         continue
@@ -811,7 +799,7 @@ routerAdd(
         linha: item.getInt('linha'),
         oportunidade: idOport,
         decisao: 'removida',
-        versao_no_lote: versaoLote,
+        versao_no_lote: versaoNoLote,
       })
     }
 
