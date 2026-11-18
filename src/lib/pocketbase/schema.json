@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T18:54:59.610Z",
+  "generatedAt": "2026-11-18T19:24:35.976Z",
   "collections": [
     {
       "name": "users",
@@ -737,6 +737,381 @@
       "indexes": [
         "CREATE INDEX idx_item_lote ON importacao_lote_itens (lote, linha)",
         "CREATE INDEX idx_item_oportunidade ON importacao_lote_itens (oportunidade)"
+      ]
+    },
+    {
+      "name": "triagem_regras",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "titulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "canais",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "modalidades",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "condicao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parametro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "unidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dono",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "aceite",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "APROVADA",
+            "PENDENTE",
+            "EXPIRADA"
+          ]
+        },
+        {
+          "name": "efeito",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
+        },
+        {
+          "name": "vigencia_inicio",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vigencia_fim",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "codigo_versao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "motivo_pendencia",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "publicado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "publicado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_regra_codigo_versao ON triagem_regras (codigo_versao)",
+        "CREATE INDEX idx_regra_codigo ON triagem_regras (codigo, versao DESC)"
+      ]
+    },
+    {
+      "name": "triagem_avaliacoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "oportunidade",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "oportunidades"
+        },
+        {
+          "name": "regra",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "triagem_regras"
+        },
+        {
+          "name": "regra_codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "regra_versao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dados_usados",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "campos_faltantes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dono_regra",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "executado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "executado_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_aval_oportunidade ON triagem_avaliacoes (oportunidade, created DESC)"
+      ]
+    },
+    {
+      "name": "triagem_correcoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "oportunidade",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "oportunidades"
+        },
+        {
+          "name": "avaliacao",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "triagem_avaliacoes"
+        },
+        {
+          "name": "regra_codigo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado_anterior",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
+        },
+        {
+          "name": "resultado_novo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "autor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "autor_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_corr_oportunidade ON triagem_correcoes (oportunidade, created DESC)"
       ]
     }
   ]
