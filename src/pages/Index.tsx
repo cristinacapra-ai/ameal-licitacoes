@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
+import PreviaPlanilha from '@/components/PreviaPlanilha'
 import {
   explicarPrioridade,
   pendenciaEmExcecao,
@@ -143,6 +144,7 @@ export default function Index() {
   const [salvando, setSalvando] = useState(false)
   const [erroForm, setErroForm] = useState('')
   const [aviso, setAviso] = useState('')
+  const [mostrarPrevia, setMostrarPrevia] = useState(false)
 
   useEffect(() => {
     return pb.authStore.onChange(() => setSessao(pb.authStore.record))
@@ -441,6 +443,12 @@ export default function Index() {
                 {carregando ? 'Atualizando...' : 'Atualizar fila'}
               </button>
               <button
+                onClick={() => setMostrarPrevia(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#b9d6df] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c5672] shadow-sm transition hover:bg-[#f0f8fa]"
+              >
+                <FileText size={16} /> Prévia da planilha
+              </button>
+              <button
                 onClick={() => setShowModal(true)}
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0c5672] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#09465d]"
               >
@@ -674,6 +682,8 @@ export default function Index() {
       </main>
 
       {selecionada && <Detalhe o={selecionada} onFechar={() => setSelecionada(null)} />}
+
+      {mostrarPrevia && <PreviaPlanilha onFechar={() => setMostrarPrevia(false)} />}
 
       {showModal && (
         <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 py-10">
