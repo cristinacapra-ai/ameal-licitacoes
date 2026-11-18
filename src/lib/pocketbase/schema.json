@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T17:07:53.152Z",
+  "generatedAt": "2026-11-18T17:09:40.873Z",
   "collections": [
     {
       "name": "users",
@@ -354,6 +354,12 @@
             "onCreate",
             "onUpdate"
           ]
+        },
+        {
+          "name": "responsavel_nome",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [

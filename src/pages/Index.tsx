@@ -38,6 +38,7 @@ type Oportunidade = {
   hora_encerramento?: string
   disputa?: string
   responsavel?: string
+  responsavel_nome?: string
   expand?: { responsavel?: { name?: string; email?: string } }
   visita_prazo?: string
   prazo_esclarecimentos?: string
@@ -256,6 +257,7 @@ export default function Index() {
         visita_prazo: new Date(`${form.visita_prazo}T12:00:00`).toISOString(),
         prazo_esclarecimentos: new Date(`${form.prazo_esclarecimentos}T12:00:00`).toISOString(),
         responsavel: sessao?.id,
+        responsavel_nome: (sessao as { name?: string; email?: string })?.name || sessao?.email,
         sequencia_alteracao: 1,
       }
       if (form.valor_apresentado.trim()) {
@@ -599,7 +601,7 @@ export default function Index() {
                           </span>
                         </td>
                         <td className="px-3 py-4 text-xs text-slate-600">
-                          {o.expand?.responsavel?.name ?? '—'}
+                          {o.responsavel_nome ?? o.expand?.responsavel?.name ?? '—'}
                         </td>
                         <td className="px-3 py-4">
                           <span
@@ -947,7 +949,7 @@ function Detalhe({ o, onFechar }: { o: Oportunidade; onFechar: () => void }) {
     ['Data de fim', o.data_fim ? new Date(o.data_fim).toLocaleDateString('pt-BR') : '—'],
     ['Hora de encerramento', o.hora_encerramento || '—'],
     ['Disputa', o.disputa === 'SIM' ? 'Sim' : o.disputa === 'NAO' ? 'Não' : '—'],
-    ['Responsável', o.expand?.responsavel?.name ?? '—'],
+    ['Responsável', o.responsavel_nome ?? o.expand?.responsavel?.name ?? '—'],
     [
       'Visita / até dia',
       o.visita_prazo ? new Date(o.visita_prazo).toLocaleDateString('pt-BR') : '—',
