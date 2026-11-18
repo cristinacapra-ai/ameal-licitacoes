@@ -1,8 +1,11 @@
-// F1-T044 / SPEC-1-105 — fixture sintética de duas versões da mesma oportunidade.
+// F1-T044 / SPEC-1-105 — fixture sintética da oportunidade que pede nova triagem.
 //
 // Existe para provar CA-1-501 (evento durável) e, na F1-T045, CA-1-503
 // (resultado de versão antiga não substitui a versão atual).
 // NENHUM dado real: cliente, objeto e números são inventados.
+//
+// ATENÇÃO: o callback NUNCA retorna valor. O PocketBase interpreta o retorno
+// de uma migration como erro e a aplicação falha.
 migrate(
   (app) => {
     const oportunidades = app.findCollectionByNameOrId('oportunidades')
@@ -20,7 +23,8 @@ migrate(
         responsavel = null
       }
     }
-    const respId = responsavel ? responsavel.id : ''
+    if (!responsavel) return
+    const respId = responsavel.id
 
     let existente = null
     try {
@@ -30,7 +34,7 @@ migrate(
     } catch (_) {
       existente = null
     }
-    if (existente) return existente.id
+    if (existente) return
 
     const r = new Record(oportunidades)
     r.set('numero_oportunidade', 'F1-105-RETRIAGEM')
@@ -50,14 +54,11 @@ migrate(
     r.set('modo_envio', 'ELETRONICO')
     r.set('visita_prazo', '2026-11-28 00:00:00.000Z')
     r.set('prazo_esclarecimentos', '2026-11-26 00:00:00.000Z')
-    if (respId) {
-      r.set('responsavel', respId)
-      r.set('responsavel_nome', 'Prova F1-T039 ADMIN')
-    }
+    r.set('responsavel', respId)
+    r.set('responsavel_nome', 'Prova F1-T039 ADMIN')
     r.set('valor_apresentado', 250000)
     r.set('sequencia_alteracao', 1)
     app.save(r)
-    return r.id
   },
   (app) => {
     try {

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T20:19:56.416Z",
+  "generatedAt": "2026-11-18T22:03:38.732Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "profile",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ADMIN", "USUARIO"]
+          "selectValues": [
+            "ADMIN",
+            "USUARIO"
+          ]
         },
         {
           "name": "active",
@@ -85,14 +93,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -198,7 +211,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["SIM", "NAO"]
+          "selectValues": [
+            "SIM",
+            "NAO"
+          ]
         },
         {
           "name": "responsavel",
@@ -230,7 +246,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["ELETRONICO", "FISICO", "AMBOS"]
+          "selectValues": [
+            "ELETRONICO",
+            "FISICO",
+            "AMBOS"
+          ]
         },
         {
           "name": "valor_apresentado",
@@ -255,14 +275,24 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PETRONECT_DIRETO", "PETRONECT_PUBLICO", "SESC", "OUTRO"]
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
         },
         {
           "name": "canal",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PETRONECT_DIRETO", "PETRONECT_PUBLICO", "SESC", "OUTRO"]
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
         },
         {
           "name": "proxima_acao",
@@ -311,14 +341,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "responsavel_nome",
@@ -410,14 +445,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -488,7 +528,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["CONFIRMADO", "REVERTIDO"]
+          "selectValues": [
+            "CONFIRMADO",
+            "REVERTIDO"
+          ]
         },
         {
           "name": "linhas_lidas",
@@ -555,14 +598,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -617,7 +665,12 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["nova", "correspondente", "duplicada_na_planilha", "excecao"]
+          "selectValues": [
+            "nova",
+            "correspondente",
+            "duplicada_na_planilha",
+            "excecao"
+          ]
         },
         {
           "name": "oportunidade",
@@ -637,7 +690,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["nao_aplicavel", "removida", "preservada_edicao_humana"]
+          "selectValues": [
+            "nao_aplicavel",
+            "removida",
+            "preservada_edicao_humana"
+          ]
         },
         {
           "name": "detalhe",
@@ -662,14 +719,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -759,14 +821,22 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APROVADA", "PENDENTE", "EXPIRADA"]
+          "selectValues": [
+            "APROVADA",
+            "PENDENTE",
+            "EXPIRADA"
+          ]
         },
         {
           "name": "efeito",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "vigencia_inicio",
@@ -815,14 +885,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -872,7 +947,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "motivo",
@@ -921,14 +1000,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -971,14 +1055,22 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "resultado_novo",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "motivo",
@@ -1003,18 +1095,285 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_corr_oportunidade ON triagem_correcoes (oportunidade, created DESC)"
+      ]
+    },
+    {
+      "name": "triagem_eventos",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "event_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "chave_requisicao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "oportunidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "oportunidade_numero",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "expected_version",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ator",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ator_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "canal",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "modalidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "regras_versao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "PENDENTE",
+            "ENVIADO",
+            "CONFIRMADO",
+            "CONCLUIDO",
+            "FALHA_RETRY",
+            "FALHA_FINAL",
+            "CANCELADO"
+          ]
+        },
+        {
+          "name": "tentativas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultima_tentativa_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "proxima_tentativa_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ultimo_erro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resposta_ethos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "proposta_estado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload_hash",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_triagem_eventos_event` ON `triagem_eventos` (`event_id`)",
+        "CREATE UNIQUE INDEX `idx_triagem_eventos_chave` ON `triagem_eventos` (`chave_requisicao`)",
+        "CREATE INDEX `idx_triagem_eventos_estado` ON `triagem_eventos` (`estado`)"
+      ]
+    },
+    {
+      "name": "triagem_ethos_recebidos",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "event_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "opportunity_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "expected_version",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload_hash",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entrega_numero",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "nonce",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_ethos_recebidos_nonce` ON `triagem_ethos_recebidos` (`nonce`)",
+        "CREATE INDEX `idx_ethos_recebidos_event` ON `triagem_ethos_recebidos` (`event_id`)"
       ]
     }
   ]
