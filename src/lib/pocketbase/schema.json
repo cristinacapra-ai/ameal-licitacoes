@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T18:25:36.668Z",
+  "generatedAt": "2026-11-18T17:06:59.137Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "profile",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ADMIN", "USUARIO"]
+          "selectValues": [
+            "ADMIN",
+            "USUARIO"
+          ]
         },
         {
           "name": "active",
@@ -85,19 +93,273 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
         "CREATE UNIQUE INDEX idx_ethos_nonces_nonce ON ethos_nonces (nonce)",
         "CREATE INDEX idx_ethos_nonces_expires ON ethos_nonces (expires_at)"
+      ]
+    },
+    {
+      "name": "oportunidades",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "create": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "update": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "pasta",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "numero_oportunidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_inicio",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_fim",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "solicitante",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "modalidade",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "PREGAO_ELETRONICO",
+            "PREGAO_PRESENCIAL",
+            "CONCORRENCIA",
+            "CONVITE",
+            "DISPENSA",
+            "INEXIGIBILIDADE",
+            "COTACAO",
+            "OUTRA"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "NOVA",
+            "EM_TRIAGEM",
+            "PENDENTE_DE_CONFIRMACAO",
+            "AGUARDANDO_VALIDACAO",
+            "PRONTA_PARA_ORCAMENTO",
+            "ENCAMINHADA",
+            "DECLINIO_PENDENTE",
+            "DECLINADA",
+            "VENCIDA",
+            "ENCERRADA"
+          ]
+        },
+        {
+          "name": "cliente",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "servico_objeto",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "hora_encerramento",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "disputa",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "SIM",
+            "NAO"
+          ]
+        },
+        {
+          "name": "responsavel",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "visita_prazo",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "prazo_esclarecimentos",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "vigencia",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "modo_envio",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "ELETRONICO",
+            "FISICO",
+            "AMBOS"
+          ]
+        },
+        {
+          "name": "valor_apresentado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
+        },
+        {
+          "name": "canal",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
+        },
+        {
+          "name": "proxima_acao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prazo_pendencia",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prioridade_base",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "pendencia_critica",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prioridade_override",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "prioridade_override_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sequencia_alteracao",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_oportunidades_status ON oportunidades (status)",
+        "CREATE INDEX idx_oportunidades_canal ON oportunidades (canal)",
+        "CREATE INDEX idx_oportunidades_data_fim ON oportunidades (data_fim)"
       ]
     }
   ]
