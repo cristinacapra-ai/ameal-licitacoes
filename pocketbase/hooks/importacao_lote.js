@@ -847,6 +847,7 @@ routerAdd(
       }
 
       if (!registro) {
+        item.set('oportunidade', '')
         item.set('estado_reversao', 'removida')
         item.set('detalhe', item.getString('detalhe') + ' | já não estava no portal na reversão')
         $app.save(item)
@@ -882,6 +883,9 @@ routerAdd(
       }
 
       $app.delete(registro)
+      // A oportunidade não existe mais: limpar a relação antes de salvar o item,
+      // senão o PocketBase recusa a gravação (relação aponta para registro inexistente).
+      item.set('oportunidade', '')
       item.set('estado_reversao', 'removida')
       $app.save(item)
       removidas++
