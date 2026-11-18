@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import pb from '@/lib/pocketbase/client'
 import PreviaPlanilha from '@/components/PreviaPlanilha'
+import TriagemOportunidade from '@/components/TriagemOportunidade'
 import {
   explicarPrioridade,
   pendenciaEmExcecao,
@@ -145,6 +146,7 @@ export default function Index() {
   const [erroForm, setErroForm] = useState('')
   const [aviso, setAviso] = useState('')
   const [mostrarPrevia, setMostrarPrevia] = useState(false)
+  const [triagemAberta, setTriagemAberta] = useState<{ id: string; numero: string } | null>(null)
 
   useEffect(() => {
     return pb.authStore.onChange(() => setSessao(pb.authStore.record))
@@ -685,6 +687,14 @@ export default function Index() {
 
       {mostrarPrevia && <PreviaPlanilha onFechar={() => setMostrarPrevia(false)} />}
 
+      {triagemAberta && (
+        <TriagemOportunidade
+          oportunidadeId={triagemAberta.id}
+          numero={triagemAberta.numero}
+          onFechar={() => setTriagemAberta(null)}
+        />
+      )}
+
       {showModal && (
         <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 py-10">
           <div className="w-full max-w-3xl rounded-2xl bg-white shadow-xl">
@@ -967,6 +977,7 @@ function Detalhe({
   >([])
   const [carregandoHist, setCarregandoHist] = useState(true)
   const [editando, setEditando] = useState(false)
+  const [verTriagem, setVerTriagem] = useState(false)
   const [salvandoEdicao, setSalvandoEdicao] = useState(false)
   const [erroEdicao, setErroEdicao] = useState('')
   const [conflito, setConflito] = useState<{ mensagem: string; versao_atual?: number } | null>(null)
@@ -1137,14 +1148,21 @@ function Detalhe({
 
         <div className="border-t border-slate-100 px-6 py-4">
           {!editando && (
-            <button
-              onClick={() => setEditando(true)}
-              className="w-full rounded-lg border border-[#b9d6df] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c5672] hover:bg-[#f0f8fa]"
-            >
-              Alterar esta oportunidade
-            </button>
+            <div className="space-y-2">
+              <button
+                onClick={() => setVerTriagem(true)}
+                className="w-full rounded-lg bg-[#0c5672] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#09465d]"
+              >
+                Ver triagem desta oportunidade
+              </button>
+              <button
+                onClick={() => setEditando(true)}
+                className="w-full rounded-lg border border-[#b9d6df] bg-white px-4 py-2.5 text-sm font-semibold text-[#0c5672]"
+              >
+                Alterar esta oportunidade
+              </button>
+            </div>
           )}
-
           {editando && (
             <div className="space-y-3">
               {erroEdicao && (
@@ -1296,6 +1314,14 @@ function Detalhe({
           </button>
         </div>
       </div>
+
+      {verTriagem && (
+        <TriagemOportunidade
+          oportunidadeId={o.id}
+          numero={o.numero_oportunidade || 'sem número'}
+          onFechar={() => setVerTriagem(false)}
+        />
+      )}
     </div>
   )
 }
