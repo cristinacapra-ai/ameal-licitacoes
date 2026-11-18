@@ -23,14 +23,22 @@ routerAdd(
       throw new BadRequestError('formato não aceito: envie .xlsx, .xls ou .csv')
     }
 
-    let hashArquivo = 'indisponivel'
+    let hashArquivo = ''
     let tamanho = 0
     try {
       const bytes = arquivo.bytes()
       tamanho = bytes.length
-      const crypto = require('crypto')
-      hashArquivo = crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex')
-    } catch (_) {}
+      let soma = 0
+      let amostra = ''
+      for (let i = 0; i < bytes.length; i++) {
+        soma = (soma * 31 + bytes[i]) % 2147483647
+        if (i < 4096) amostra += String.fromCharCode(bytes[i])
+      }
+      hashArquivo =
+        'tam' + bytes.length + '-soma' + soma + '-sha' + $security.sha256(amostra).slice(0, 32)
+    } catch (_) {
+      hashArquivo = 'indisponivel'
+    }
 
     const body = e.requestInfo().body || {}
     const abaEscolhida = String(body.aba || '').trim()
