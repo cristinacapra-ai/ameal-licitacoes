@@ -12,9 +12,16 @@ routerAdd(
     if (!auth || !auth.id) throw new UnauthorizedError('sessão ausente ou expirada')
     if (auth.getBool('active') === false) throw new ForbiddenError('conta inativa')
 
-    const arquivos = e.findUploadedFiles('arquivo')
+    let arquivos = []
+    try {
+      arquivos = e.findUploadedFiles('arquivo') || []
+    } catch (_) {
+      arquivos = []
+    }
     if (!arquivos || arquivos.length === 0) {
-      throw new BadRequestError('envie o arquivo da planilha no campo "arquivo"')
+      throw new BadRequestError(
+        'envie o arquivo da planilha no campo "arquivo" (formulário multipart, arquivo .xlsx, .xls ou .csv)',
+      )
     }
     const arquivo = arquivos[0]
 
