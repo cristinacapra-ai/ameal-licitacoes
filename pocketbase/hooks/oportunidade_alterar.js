@@ -73,7 +73,10 @@ routerAdd(
       'hora_encerramento',
     ]
 
-    const camposNoCorpo = Object.keys(body).filter((k) => k !== 'versao_esperada')
+    // versao_esperada e correlation_id são parâmetros da chamada, não campos do registro.
+    const camposNoCorpo = Object.keys(body).filter(
+      (k) => k !== 'versao_esperada' && k !== 'correlation_id',
+    )
     if (camposNoCorpo.length === 0) {
       throw new BadRequestError('nenhum campo para alterar foi informado')
     }
