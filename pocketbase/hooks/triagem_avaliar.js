@@ -87,6 +87,37 @@ routerAdd(
       } else if (faltantes.length > 0) {
         resultado = 'REVISAO_HUMANA'
         motivo = 'regra sem ' + faltantes.join(', ')
+      } else if (codigo === 'R-DUPLICIDADE') {
+        // A duplicidade é avaliada de verdade: só é NAO_APTO se OUTRA
+        // oportunidade já ocupar a mesma chave canal+número.
+        const numero = oportunidade.getString('numero_oportunidade')
+        let duplicadas = 0
+        if (canal && numero) {
+          try {
+            const outras = $app.findRecordsByFilter(
+              'oportunidades',
+              'canal = {:c} && numero_oportunidade = {:n} && id != {:id}',
+              '',
+              10,
+              0,
+              { c: canal, n: numero, id: oportunidade.id },
+            )
+            duplicadas = outras.length
+          } catch (_) {
+            duplicadas = 0
+          }
+        }
+        if (!canal || !numero) {
+          resultado = 'REVISAO_HUMANA'
+          motivo = 'Sem canal ou número: não é possível afirmar se há duplicidade'
+          if (!numero) faltantes.push('número da oportunidade')
+        } else if (duplicadas > 0) {
+          resultado = 'NAO_APTO'
+          motivo = 'Já existe outra oportunidade com o mesmo canal e o mesmo número'
+        } else {
+          resultado = 'APTO'
+          motivo = 'Nenhuma outra oportunidade com este canal e este número'
+        }
       } else if (codigo === 'R-PL-5-PORCENTO') {
         // Decisão da Direção: fica EM ABERTO no sistema; quem analisa é a Cristina.
         resultado = 'REVISAO_HUMANA'
