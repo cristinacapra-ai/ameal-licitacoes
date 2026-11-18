@@ -282,15 +282,11 @@ routerAdd(
               ? 'AMBOS'
               : ''
 
-      const visitaCel = pegar(c, 'Visita até') || pegar(c, 'Visita / até dia')
-      const esclarecimentosCel = pegar(c, 'Prazo esclarecimentos')
-
       linhas.push({
         disputa: disputaLinha,
         modo_envio: modoLinha,
-        visita_prazo: normalizarData(visitaCel),
-        prazo_esclarecimentos: normalizarData(esclarecimentosCel),
-        responsavel_nome_planilha: pegar(c, 'Responsável'),
+        visita_prazo: normalizarData(pegar(c, 'Visita até') || pegar(c, 'Visita / até dia')),
+        prazo_esclarecimentos: normalizarData(pegar(c, 'Prazo esclarecimentos')),
         linha: numeroLinha,
         chave,
         pasta: pegar(c, 'Pasta'),
@@ -487,141 +483,179 @@ routerAdd(
     $app.save(lote)
 
     // ---- grava os itens; só as linhas novas viram oportunidade ----
+    // Se qualquer linha falhar, o lote e tudo que ele gravou são desfeitos aqui,
+    // para não sobrar lote pela metade (defeito pego na prova por HTTP).
     const resultadoItens = []
     const assinatura = []
+    const gravadasNesteLote = []
+    try {
+      for (const l of linhas) {
+        const item = new Record(colecaoItens)
+        item.set('lote', lote.id)
+        item.set('linha', l.linha)
+        item.set('chave', l.chave)
+        item.set('numero_oportunidade', l.numero_oportunidade)
+        item.set('canal', l.canal || l.canal_original)
+        item.set('classificacao', l.classificacao)
 
-    for (const l of linhas) {
-      const item = new Record(colecaoItens)
-      item.set('lote', lote.id)
-      item.set('linha', l.linha)
-      item.set('chave', l.chave)
-      item.set('numero_oportunidade', l.numero_oportunidade)
-      item.set('canal', l.canal || l.canal_original)
-      item.set('classificacao', l.classificacao)
+        let detalhe = ''
+        let oportunidadeId = ''
 
-      let detalhe = ''
-      let oportunidadeId = ''
-
-      if (l.classificacao === 'nova') {
-        const o = new Record(colecaoOport)
-        o.set('pasta', l.pasta)
-        o.set('numero_oportunidade', l.numero_oportunidade)
-        o.set('data_inicio', dataHora(l.data_inicio))
-        o.set('data_fim', dataHora(l.data_fim))
-        o.set('solicitante', l.solicitante)
-        o.set('modalidade', l.modalidade)
-        o.set('status', l.status)
-        o.set('cliente', l.cliente)
-        o.set('servico_objeto', l.servico_objeto)
-        o.set('hora_encerramento', l.hora_encerramento)
-        o.set('vigencia', l.vigencia)
-        o.set('canal', l.canal)
-        o.set('origem', l.canal)
-        o.set('disputa', l.disputa || disputaReserva)
-        o.set('modo_envio', l.modo_envio || modoEnvioReserva)
-        o.set(
-          'visita_prazo',
-          dataHora(l.visita_prazo && l.visita_prazo.ok ? l.visita_prazo.iso : visitaPrazoReserva),
-        )
-        o.set(
-          'prazo_esclarecimentos',
-          dataHora(
-            l.prazo_esclarecimentos && l.prazo_esclarecimentos.ok
-              ? l.prazo_esclarecimentos.iso
-              : prazoEsclarecimentosReserva,
-          ),
-        )
-        o.set('responsavel', responsavel.id)
-        o.set('responsavel_nome', responsavelNome)
-        o.set('sequencia_alteracao', 0)
-        if (l.valor_apresentado) {
-          const numero = Number(
-            String(l.valor_apresentado)
-              .replace(/[^\d,.-]/g, '')
-              .replace(',', '.'),
+        if (l.classificacao === 'nova') {
+          const o = new Record(colecaoOport)
+          o.set('pasta', l.pasta)
+          o.set('numero_oportunidade', l.numero_oportunidade)
+          o.set('data_inicio', dataHora(l.data_inicio))
+          o.set('data_fim', dataHora(l.data_fim))
+          o.set('solicitante', l.solicitante)
+          o.set('modalidade', l.modalidade)
+          o.set('status', l.status)
+          o.set('cliente', l.cliente)
+          o.set('servico_objeto', l.servico_objeto)
+          o.set('hora_encerramento', l.hora_encerramento)
+          o.set('vigencia', l.vigencia)
+          o.set('canal', l.canal)
+          o.set('origem', l.canal)
+          o.set('disputa', l.disputa || disputaReserva)
+          o.set('modo_envio', l.modo_envio || modoEnvioReserva)
+          o.set(
+            'visita_prazo',
+            dataHora(l.visita_prazo && l.visita_prazo.ok ? l.visita_prazo.iso : visitaPrazoReserva),
           )
-          if (Number.isFinite(numero)) o.set('valor_apresentado', numero)
-        }
-        $app.save(o)
-
-        oportunidadeId = o.id
-        item.set('oportunidade', o.id)
-        item.set('versao_criada', 0)
-        item.set('estado_reversao', 'nao_aplicavel')
-        item.set(
-          'valores_snapshot',
-          JSON.stringify({
-            status: l.status,
-            cliente: l.cliente,
-            servico_objeto: l.servico_objeto,
-            data_inicio: l.data_inicio,
-            data_fim: l.data_fim,
-            canal: l.canal,
-          }),
-        )
-        detalhe = 'oportunidade criada pelo lote'
-      } else if (l.classificacao === 'correspondente') {
-        // RN-204: nunca sobrescreve. Só registra o que diverge para conciliação.
-        const registro = l.registroExistente
-        const divergencias = []
-        const comparar = (campo, valorPlanilha, valorPortal) => {
-          if (valorPlanilha === null || valorPlanilha === undefined || valorPlanilha === '') return
-          if (String(valorPlanilha) !== String(valorPortal || '')) {
-            divergencias.push({
-              campo,
-              valor_planilha: String(valorPlanilha),
-              valor_portal: String(valorPortal || ''),
-            })
+          o.set(
+            'prazo_esclarecimentos',
+            dataHora(
+              l.prazo_esclarecimentos && l.prazo_esclarecimentos.ok
+                ? l.prazo_esclarecimentos.iso
+                : prazoEsclarecimentosReserva,
+            ),
+          )
+          o.set('responsavel', responsavel.id)
+          o.set('responsavel_nome', responsavelNome)
+          o.set('sequencia_alteracao', 0)
+          if (l.valor_apresentado) {
+            const numero = Number(
+              String(l.valor_apresentado)
+                .replace(/[^\d,.-]/g, '')
+                .replace(',', '.'),
+            )
+            if (Number.isFinite(numero)) o.set('valor_apresentado', numero)
           }
+          $app.save(o)
+
+          oportunidadeId = o.id
+          gravadasNesteLote.push(o.id)
+          item.set('oportunidade', o.id)
+          item.set('versao_criada', 0)
+          item.set('estado_reversao', 'nao_aplicavel')
+          item.set(
+            'valores_snapshot',
+            JSON.stringify({
+              status: l.status,
+              cliente: l.cliente,
+              servico_objeto: l.servico_objeto,
+              data_inicio: l.data_inicio,
+              data_fim: l.data_fim,
+              canal: l.canal,
+            }),
+          )
+          detalhe = 'oportunidade criada pelo lote'
+        } else if (l.classificacao === 'correspondente') {
+          // RN-204: nunca sobrescreve. Só registra o que diverge para conciliação.
+          const registro = l.registroExistente
+          const divergencias = []
+          const comparar = (campo, valorPlanilha, valorPortal) => {
+            if (valorPlanilha === null || valorPlanilha === undefined || valorPlanilha === '') {
+              return
+            }
+            if (String(valorPlanilha) !== String(valorPortal || '')) {
+              divergencias.push({
+                campo,
+                valor_planilha: String(valorPlanilha),
+                valor_portal: String(valorPortal || ''),
+              })
+            }
+          }
+          comparar('status', l.status, registro.getString('status'))
+          comparar('cliente', l.cliente, registro.getString('cliente'))
+          comparar('servico_objeto', l.servico_objeto, registro.getString('servico_objeto'))
+          comparar('solicitante', l.solicitante, registro.getString('solicitante'))
+          comparar('vigencia', l.vigencia, registro.getString('vigencia'))
+          comparar(
+            'hora_encerramento',
+            l.hora_encerramento,
+            registro.getString('hora_encerramento'),
+          )
+          comparar(
+            'data_inicio',
+            l.data_inicio,
+            String(registro.getString('data_inicio')).slice(0, 10),
+          )
+          comparar('data_fim', l.data_fim, String(registro.getString('data_fim')).slice(0, 10))
+
+          oportunidadeId = registro.id
+          item.set('oportunidade', registro.id)
+          item.set('versao_criada', registro.getInt('sequencia_alteracao'))
+          item.set('estado_reversao', 'nao_aplicavel')
+          item.set('divergencias', JSON.stringify(divergencias))
+          detalhe =
+            divergencias.length === 0
+              ? 'já existe no portal com os mesmos valores'
+              : 'já existe no portal com ' +
+                divergencias.length +
+                ' valor(es) diferente(s); valor do portal preservado'
+        } else if (l.classificacao === 'duplicada_na_planilha') {
+          item.set('estado_reversao', 'nao_aplicavel')
+          detalhe = 'mesma chave canal+número aparece mais de uma vez na planilha'
+        } else {
+          item.set('estado_reversao', 'nao_aplicavel')
+          item.set('divergencias', JSON.stringify(l.excecoes))
+          detalhe = l.excecoes.map((x) => x.campo + ': ' + x.motivo).join('; ')
         }
-        comparar('status', l.status, registro.getString('status'))
-        comparar('cliente', l.cliente, registro.getString('cliente'))
-        comparar('servico_objeto', l.servico_objeto, registro.getString('servico_objeto'))
-        comparar('solicitante', l.solicitante, registro.getString('solicitante'))
-        comparar('vigencia', l.vigencia, registro.getString('vigencia'))
-        comparar('hora_encerramento', l.hora_encerramento, registro.getString('hora_encerramento'))
-        comparar(
-          'data_inicio',
-          l.data_inicio,
-          String(registro.getString('data_inicio')).slice(0, 10),
+
+        item.set('detalhe', detalhe)
+        $app.save(item)
+
+        assinatura.push(
+          l.linha + '|' + l.classificacao + '|' + (oportunidadeId || l.chave || '') + '|' + detalhe,
         )
-        comparar('data_fim', l.data_fim, String(registro.getString('data_fim')).slice(0, 10))
-
-        oportunidadeId = registro.id
-        item.set('oportunidade', registro.id)
-        item.set('versao_criada', registro.getInt('sequencia_alteracao'))
-        item.set('estado_reversao', 'nao_aplicavel')
-        item.set('divergencias', JSON.stringify(divergencias))
-        detalhe =
-          divergencias.length === 0
-            ? 'já existe no portal com os mesmos valores'
-            : 'já existe no portal com ' +
-              divergencias.length +
-              ' valor(es) diferente(s); valor do portal preservado'
-      } else if (l.classificacao === 'duplicada_na_planilha') {
-        item.set('estado_reversao', 'nao_aplicavel')
-        detalhe = 'mesma chave canal+número aparece mais de uma vez na planilha'
-      } else {
-        item.set('estado_reversao', 'nao_aplicavel')
-        item.set('divergencias', JSON.stringify(l.excecoes))
-        detalhe = l.excecoes.map((x) => x.campo + ': ' + x.motivo).join('; ')
+        resultadoItens.push({
+          linha: l.linha,
+          classificacao: l.classificacao,
+          numero_oportunidade: l.numero_oportunidade,
+          canal: l.canal || l.canal_original,
+          oportunidade: oportunidadeId,
+          detalhe,
+          excecoes: l.excecoes,
+        })
       }
-
-      item.set('detalhe', detalhe)
-      $app.save(item)
-
-      assinatura.push(
-        l.linha + '|' + l.classificacao + '|' + (oportunidadeId || l.chave || '') + '|' + detalhe,
+    } catch (falha) {
+      // Desfaz o que este lote gravou: nada fica pela metade.
+      for (const idOport of gravadasNesteLote) {
+        try {
+          $app.delete($app.findRecordById('oportunidades', idOport))
+        } catch (_) {}
+      }
+      try {
+        const itensDoLote = $app.findRecordsByFilter(
+          'importacao_lote_itens',
+          'lote = {:l}',
+          '',
+          2000,
+          0,
+          { l: lote.id },
+        )
+        for (const it of itensDoLote) $app.delete(it)
+      } catch (_) {}
+      try {
+        $app.delete(lote)
+      } catch (_) {}
+      $app.logger().error('f1t039_lote_falhou', 'erro', String((falha && falha.message) || falha))
+      throw new BadRequestError(
+        'o lote não foi gravado: ' +
+          String((falha && falha.message) || falha) +
+          '. Nada foi importado.',
       )
-      resultadoItens.push({
-        linha: l.linha,
-        classificacao: l.classificacao,
-        numero_oportunidade: l.numero_oportunidade,
-        canal: l.canal || l.canal_original,
-        oportunidade: oportunidadeId,
-        detalhe,
-        excecoes: l.excecoes,
-      })
     }
 
     const checksum = 'sha' + $security.sha256(assinatura.join('\n')).slice(0, 40)
@@ -724,7 +758,7 @@ routerAdd(
 
       const versaoAgora = registro.getInt('sequencia_alteracao')
       const versaoNoLote = item.getInt('versao_criada')
-      if (versaoAgora !== versaoNoLote && item.getString('classificacao') === 'criada') {
+      if (versaoAgora !== versaoNoLote && item.getString('classificacao') === 'nova') {
         alteradosPorPessoa++
         divergencias.push({
           linha: item.getInt('linha'),
@@ -801,7 +835,7 @@ routerAdd(
     const detalhe = []
 
     for (const item of itens) {
-      if (item.getString('classificacao') !== 'criada') continue
+      if (item.getString('classificacao') !== 'nova') continue
       const idOport = item.getString('oportunidade')
       if (!idOport) continue
 
