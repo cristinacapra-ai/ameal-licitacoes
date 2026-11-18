@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T17:33:59.048Z",
+  "generatedAt": "2026-11-18T18:40:20.653Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "profile",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ADMIN", "USUARIO"]
+          "selectValues": [
+            "ADMIN",
+            "USUARIO"
+          ]
         },
         {
           "name": "active",
@@ -85,14 +93,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -198,7 +211,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["SIM", "NAO"]
+          "selectValues": [
+            "SIM",
+            "NAO"
+          ]
         },
         {
           "name": "responsavel",
@@ -230,7 +246,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["ELETRONICO", "FISICO", "AMBOS"]
+          "selectValues": [
+            "ELETRONICO",
+            "FISICO",
+            "AMBOS"
+          ]
         },
         {
           "name": "valor_apresentado",
@@ -255,14 +275,24 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PETRONECT_DIRETO", "PETRONECT_PUBLICO", "SESC", "OUTRO"]
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
         },
         {
           "name": "canal",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PETRONECT_DIRETO", "PETRONECT_PUBLICO", "SESC", "OUTRO"]
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
         },
         {
           "name": "proxima_acao",
@@ -311,14 +341,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "responsavel_nome",
@@ -410,18 +445,298 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
         "CREATE INDEX idx_hist_oportunidade ON oportunidade_historico (oportunidade, created DESC)"
+      ]
+    },
+    {
+      "name": "importacao_lotes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "chave_lote",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "arquivo_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "arquivo_hash",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "aba",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "linha_cabecalho",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "autor",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "autor_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "manifesto",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "CONFIRMADO",
+            "REVERTIDO"
+          ]
+        },
+        {
+          "name": "linhas_lidas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "criadas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "correspondentes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "duplicadas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "excecoes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "checksum",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "revertido_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "revertido_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reversao_detalhe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_lote_chave ON importacao_lotes (chave_lote)",
+        "CREATE INDEX idx_lote_created ON importacao_lotes (created DESC)"
+      ]
+    },
+    {
+      "name": "importacao_lote_itens",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "view": "@request.auth.id != '' && @request.auth.active = true && (@request.auth.profile = 'ADMIN' || @request.auth.profile = 'USUARIO')",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "lote",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "importacao_lotes"
+        },
+        {
+          "name": "linha",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "chave",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "numero_oportunidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "canal",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "classificacao",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "criada",
+            "correspondente",
+            "duplicada_na_planilha",
+            "excecao"
+          ]
+        },
+        {
+          "name": "oportunidade",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "oportunidades"
+        },
+        {
+          "name": "versao_criada",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado_reversao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "nao_aplicavel",
+            "removida",
+            "preservada_edicao_humana"
+          ]
+        },
+        {
+          "name": "detalhe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "valores_snapshot",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "divergencias",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_item_lote ON importacao_lote_itens (lote, linha)",
+        "CREATE INDEX idx_item_oportunidade ON importacao_lote_itens (oportunidade)"
       ]
     }
   ]
