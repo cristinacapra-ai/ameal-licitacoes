@@ -266,7 +266,31 @@ routerAdd(
       const numeroOportunidade = pegar(c, 'Nº Oportunidade')
       const chave = canal && numeroOportunidade ? canal + '::' + numeroOportunidade : ''
 
+      // Campos que a planilha pode trazer: se vier preenchido, vale a planilha;
+      // o manifesto é só reserva para o que a planilha não trouxer.
+      const disputaCel = pegar(c, 'Disputa').toLowerCase()
+      const disputaLinha =
+        disputaCel === 'sim' ? 'SIM' : disputaCel === 'não' || disputaCel === 'nao' ? 'NAO' : ''
+
+      const modoCel = pegar(c, 'Modo de envio').toLowerCase()
+      const modoLinha =
+        modoCel === 'eletrônico' || modoCel === 'eletronico'
+          ? 'ELETRONICO'
+          : modoCel === 'físico' || modoCel === 'fisico'
+            ? 'FISICO'
+            : modoCel === 'ambos'
+              ? 'AMBOS'
+              : ''
+
+      const visitaCel = pegar(c, 'Visita até') || pegar(c, 'Visita / até dia')
+      const esclarecimentosCel = pegar(c, 'Prazo esclarecimentos')
+
       linhas.push({
+        disputa: disputaLinha,
+        modo_envio: modoLinha,
+        visita_prazo: normalizarData(visitaCel),
+        prazo_esclarecimentos: normalizarData(esclarecimentosCel),
+        responsavel_nome_planilha: pegar(c, 'Responsável'),
         linha: numeroLinha,
         chave,
         pasta: pegar(c, 'Pasta'),
@@ -348,28 +372,49 @@ routerAdd(
         'o manifesto precisa ser um JSON válido com os campos que a planilha não traz',
       )
     }
-    const disputa = String(complementos.disputa || '')
+    const disputaReserva = String(complementos.disputa || '')
       .trim()
       .toUpperCase()
-    const modoEnvio = String(complementos.modo_envio || '')
+    const modoEnvioReserva = String(complementos.modo_envio || '')
       .trim()
       .toUpperCase()
-    const visitaPrazo = String(complementos.visita_prazo || '').trim()
-    const prazoEsclarecimentos = String(complementos.prazo_esclarecimentos || '').trim()
+    const visitaPrazoReserva = String(complementos.visita_prazo || '').trim()
+    const prazoEsclarecimentosReserva = String(complementos.prazo_esclarecimentos || '').trim()
     const responsavelId = String(complementos.responsavel || '').trim()
 
-    const falta = []
-    if (disputa !== 'SIM' && disputa !== 'NAO') falta.push('disputa (SIM ou NAO)')
-    if (['ELETRONICO', 'FISICO', 'AMBOS'].indexOf(modoEnvio) === -1) {
-      falta.push('modo_envio (ELETRONICO, FISICO ou AMBOS)')
+    // A planilha manda quando traz o dado; o manifesto cobre o que ela não trouxer.
+    const planilhaTemDisputa = linhas.every((l) => l.disputa)
+    const planilhaTemModo = linhas.every((l) => l.modo_envio)
+    const planilhaTemVisita = linhas.every((l) => l.visita_prazo && l.visita_prazo.ok)
+    const planilhaTemEsclarecimentos = linhas.every(
+      (l) => l.prazo_esclarecimentos && l.prazo_esclarecimentos.ok,
+    )
+
+    const origemDosCampos = {
+      disputa: planilhaTemDisputa ? 'planilha' : 'manifesto',
+      modo_envio: planilhaTemModo ? 'planilha' : 'manifesto',
+      visita_prazo: planilhaTemVisita ? 'planilha' : 'manifesto',
+      prazo_esclarecimentos: planilhaTemEsclarecimentos ? 'planilha' : 'manifesto',
     }
-    if (!visitaPrazo) falta.push('visita_prazo')
-    if (!prazoEsclarecimentos) falta.push('prazo_esclarecimentos')
-    if (!responsavelId) falta.push('responsavel')
-    if (falta.length > 0) {
-      throw new BadRequestError(
-        'o manifesto precisa informar os campos que a planilha não traz: ' + falta.join(', '),
+
+    const falta = []
+    if (!planilhaTemDisputa && disputaReserva !== 'SIM' && disputaReserva !== 'NAO') {
+      falta.push('disputa (a planilha não traz; informe SIM ou NAO no manifesto)')
+    }
+    if (!planilhaTemModo && ['ELETRONICO', 'FISICO', 'AMBOS'].indexOf(modoEnvioReserva) === -1) {
+      falta.push(
+        'modo_envio (a planilha não traz; informe ELETRONICO, FISICO ou AMBOS no manifesto)',
       )
+    }
+    if (!planilhaTemVisita && !visitaPrazoReserva) {
+      falta.push('visita_prazo (a planilha não traz; informe no manifesto)')
+    }
+    if (!planilhaTemEsclarecimentos && !prazoEsclarecimentosReserva) {
+      falta.push('prazo_esclarecimentos (a planilha não traz; informe no manifesto)')
+    }
+    if (!responsavelId) falta.push('responsavel (sempre vem do manifesto)')
+    if (falta.length > 0) {
+      throw new BadRequestError('o lote precisa destes dados: ' + falta.join(', '))
     }
 
     let responsavel = null
@@ -472,10 +517,20 @@ routerAdd(
         o.set('vigencia', l.vigencia)
         o.set('canal', l.canal)
         o.set('origem', l.canal)
-        o.set('disputa', disputa)
-        o.set('modo_envio', modoEnvio)
-        o.set('visita_prazo', dataHora(visitaPrazo))
-        o.set('prazo_esclarecimentos', dataHora(prazoEsclarecimentos))
+        o.set('disputa', l.disputa || disputaReserva)
+        o.set('modo_envio', l.modo_envio || modoEnvioReserva)
+        o.set(
+          'visita_prazo',
+          dataHora(l.visita_prazo && l.visita_prazo.ok ? l.visita_prazo.iso : visitaPrazoReserva),
+        )
+        o.set(
+          'prazo_esclarecimentos',
+          dataHora(
+            l.prazo_esclarecimentos && l.prazo_esclarecimentos.ok
+              ? l.prazo_esclarecimentos.iso
+              : prazoEsclarecimentosReserva,
+          ),
+        )
         o.set('responsavel', responsavel.id)
         o.set('responsavel_nome', responsavelNome)
         o.set('sequencia_alteracao', 0)
@@ -597,6 +652,7 @@ routerAdd(
       correlation_id: correlationId,
       arquivo: { nome, hash_conteudo: hashArquivo },
       recorte: { aba: abaEscolhida, linha_cabecalho: linhaCabecalho },
+      campos_completados: origemDosCampos,
       contagens: {
         linhas_lidas: linhas.length,
         criadas,
