@@ -173,7 +173,7 @@ routerAdd(
     $app.save(registro)
 
     try {
-      const colEv = $app.collection('piloto_eventos')
+      const colEv = $app.findCollectionByNameOrId('piloto_eventos')
       const ev = new Record(colEv)
       ev.set('canal', canal)
       ev.set('tipo', 'PAUSA')
