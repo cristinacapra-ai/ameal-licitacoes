@@ -63,7 +63,27 @@ routerAdd(
     if (!eventId) throw new BadRequestError('event_id obrigatório')
     if (!resultId) throw new BadRequestError('result_id obrigatório')
 
-    const corpo = JSON.stringify(body)
+    // DEFEITO PEGO NA PROVA: o PocketBase entrega o corpo como mapa, e a ordem
+    // das chaves muda entre requisições. Hash sobre JSON.stringify cru dava
+    // "conteúdo diferente" para o MESMO corpo. Serialização canônica resolve.
+    const canonico = (v) => {
+      if (v === null || typeof v !== 'object') return JSON.stringify(v)
+      if (Array.isArray(v)) {
+        const itens = []
+        for (let i = 0; i < v.length; i++) itens.push(canonico(v[i]))
+        return '[' + itens.join(',') + ']'
+      }
+      const chaves = []
+      for (const k in v) chaves.push(k)
+      chaves.sort()
+      const partes = []
+      for (let i = 0; i < chaves.length; i++) {
+        const k = chaves[i]
+        partes.push(JSON.stringify(k) + ':' + canonico(v[k]))
+      }
+      return '{' + partes.join(',') + '}'
+    }
+    const corpo = canonico(body)
     const hash = $security.sha256(corpo)
 
     // RN-502 — repetição do mesmo event_id devolve a MESMA proposta.
