@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T12:31:33.228Z",
+  "generatedAt": "2026-11-19T12:33:08.337Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "profile",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["ADMIN", "USUARIO"]
+          "selectValues": [
+            "ADMIN",
+            "USUARIO"
+          ]
         },
         {
           "name": "active",
@@ -85,14 +93,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -198,7 +211,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["SIM", "NAO"]
+          "selectValues": [
+            "SIM",
+            "NAO"
+          ]
         },
         {
           "name": "responsavel",
@@ -230,7 +246,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["ELETRONICO", "FISICO", "AMBOS"]
+          "selectValues": [
+            "ELETRONICO",
+            "FISICO",
+            "AMBOS"
+          ]
         },
         {
           "name": "valor_apresentado",
@@ -255,14 +275,24 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PETRONECT_DIRETO", "PETRONECT_PUBLICO", "SESC", "OUTRO"]
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
         },
         {
           "name": "canal",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["PETRONECT_DIRETO", "PETRONECT_PUBLICO", "SESC", "OUTRO"]
+          "selectValues": [
+            "PETRONECT_DIRETO",
+            "PETRONECT_PUBLICO",
+            "SESC",
+            "OUTRO"
+          ]
         },
         {
           "name": "proxima_acao",
@@ -311,14 +341,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "responsavel_nome",
@@ -410,14 +445,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -488,7 +528,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["CONFIRMADO", "REVERTIDO"]
+          "selectValues": [
+            "CONFIRMADO",
+            "REVERTIDO"
+          ]
         },
         {
           "name": "linhas_lidas",
@@ -555,14 +598,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -617,7 +665,12 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["nova", "correspondente", "duplicada_na_planilha", "excecao"]
+          "selectValues": [
+            "nova",
+            "correspondente",
+            "duplicada_na_planilha",
+            "excecao"
+          ]
         },
         {
           "name": "oportunidade",
@@ -637,7 +690,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["nao_aplicavel", "removida", "preservada_edicao_humana"]
+          "selectValues": [
+            "nao_aplicavel",
+            "removida",
+            "preservada_edicao_humana"
+          ]
         },
         {
           "name": "detalhe",
@@ -662,14 +719,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -759,14 +821,22 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APROVADA", "PENDENTE", "EXPIRADA"]
+          "selectValues": [
+            "APROVADA",
+            "PENDENTE",
+            "EXPIRADA"
+          ]
         },
         {
           "name": "efeito",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "vigencia_inicio",
@@ -815,14 +885,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -872,7 +947,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "motivo",
@@ -921,14 +1000,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -971,14 +1055,22 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "resultado_novo",
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "motivo",
@@ -1003,14 +1095,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1168,14 +1265,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1254,14 +1356,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1327,7 +1434,11 @@
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["APTO", "NAO_APTO", "REVISAO_HUMANA"]
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
         },
         {
           "name": "criterios",
@@ -1437,14 +1548,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1560,14 +1676,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "bloco",
@@ -1633,14 +1754,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -1735,14 +1861,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
