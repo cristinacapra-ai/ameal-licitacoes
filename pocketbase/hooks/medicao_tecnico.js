@@ -341,14 +341,41 @@ routerAdd(
     } catch (_) {
       relatorio = null
     }
-    if (relatorio) {
-      return e.json(200, {
+    // O JSVM do PocketBase NÃO suporta espalhamento de objeto (vira
+    // "__spreadValues is not defined"). Montamos a resposta campo a campo.
+    const resposta = (repetido, relatorioId, avisoExtra) => {
+      const saida = {
         ok: true,
-        repetido: true,
-        relatorio: relatorio.getString('relatorio_id'),
-        ...resultado,
-        aviso_repeticao: 'mesma população e mesma versão: relatório anterior devolvido',
-      })
+        repetido,
+        relatorio: relatorioId,
+        relogio: resultado.relogio,
+        versao_formula: resultado.versao_formula,
+        formula: resultado.formula,
+        metas: resultado.metas,
+        populacao: resultado.populacao,
+        completude: resultado.completude,
+        calculo: resultado.calculo,
+        veredito: resultado.veredito,
+        faltantes_para_veredito: resultado.faltantes_para_veredito,
+        excluidos: resultado.excluidos,
+        proxies: resultado.proxies,
+        casos: resultado.casos,
+        populacao_hash: resultado.populacao_hash,
+        aviso: resultado.aviso,
+      }
+      if (avisoExtra) saida.aviso_repeticao = avisoExtra
+      return saida
+    }
+
+    if (relatorio) {
+      return e.json(
+        200,
+        resposta(
+          true,
+          relatorio.getString('relatorio_id'),
+          'mesma população e mesma versão: relatório anterior devolvido',
+        ),
+      )
     }
 
     const colRel = $app.findCollectionByNameOrId('medicao_relatorios')
@@ -367,12 +394,7 @@ routerAdd(
     rel.set('substituido', false)
     $app.save(rel)
 
-    return e.json(200, {
-      ok: true,
-      repetido: false,
-      relatorio: rel.getString('relatorio_id'),
-      ...resultado,
-    })
+    return e.json(200, resposta(false, rel.getString('relatorio_id'), null))
   },
   $apis.requireAuth(),
 )
