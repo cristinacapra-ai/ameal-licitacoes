@@ -94,6 +94,23 @@ routerAdd(
       existente = null
     }
     if (existente) {
+      // Um retorno em EXCEÇÃO não é proposta válida: o Ethos corrigiu o corpo e
+      // reenviou com o mesmo event_id. Isso é permitido — a exceção é substituída.
+      // Se fosse 409, um erro de esquema travaria o evento para sempre.
+      if (existente.getString('estado') === 'EXCECAO') {
+        if (existente.getString('payload_hash') !== hash) {
+          try {
+            $app.delete(existente)
+          } catch (err) {
+            $app
+              .logger()
+              .error('f1t045: não foi possível substituir a exceção', 'error', String(err))
+          }
+          existente = null
+        }
+      }
+    }
+    if (existente) {
       if (existente.getString('payload_hash') !== hash) {
         return e.json(409, {
           ok: false,
