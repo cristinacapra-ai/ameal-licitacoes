@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T22:06:06.816Z",
+  "generatedAt": "2026-11-19T11:36:37.939Z",
   "collections": [
     {
       "name": "users",
@@ -1374,6 +1374,200 @@
       "indexes": [
         "CREATE UNIQUE INDEX `idx_ethos_recebidos_nonce` ON `triagem_ethos_recebidos` (`nonce`)",
         "CREATE INDEX `idx_ethos_recebidos_event` ON `triagem_ethos_recebidos` (`event_id`)"
+      ]
+    },
+    {
+      "name": "triagem_propostas",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "event_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "result_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "oportunidade",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "oportunidade_numero",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "expected_version",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "versao_vigente_no_recebimento",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "recomendacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "APTO",
+            "NAO_APTO",
+            "REVISAO_HUMANA"
+          ]
+        },
+        {
+          "name": "criterios",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faltantes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "evaluated_at",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload_hash",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "AGUARDANDO_CONFIRMACAO",
+            "CONFIRMADA",
+            "RECUSADA",
+            "EXCECAO",
+            "SUBSTITUIDA"
+          ]
+        },
+        {
+          "name": "desatualizada",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_excecao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "entregas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "confirmada_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "confirmada_por_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "confirmada_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decisao_humana",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decisao_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "triagem_anterior",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "triagem_nova",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_triagem_propostas_result` ON `triagem_propostas` (`result_id`)",
+        "CREATE UNIQUE INDEX `idx_triagem_propostas_event` ON `triagem_propostas` (`event_id`)",
+        "CREATE INDEX `idx_triagem_propostas_op` ON `triagem_propostas` (`oportunidade`)",
+        "CREATE INDEX `idx_triagem_propostas_estado` ON `triagem_propostas` (`estado`)"
       ]
     }
   ]
