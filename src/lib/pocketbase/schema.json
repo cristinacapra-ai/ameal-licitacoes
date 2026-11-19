@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T12:33:08.337Z",
+  "generatedAt": "2026-11-19T12:51:42.625Z",
   "collections": [
     {
       "name": "users",
@@ -1879,6 +1879,177 @@
       "indexes": [
         "CREATE UNIQUE INDEX `idx_medicao_relatorios_id` ON `medicao_relatorios` (`relatorio_id`)",
         "CREATE INDEX `idx_medicao_relatorios_hash` ON `medicao_relatorios` (`populacao_hash`)"
+      ]
+    },
+    {
+      "name": "ingestions",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "channel",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "external_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "modality",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "published_at",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observed_at",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "captured_at",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "metadata",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "extractor_version",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payload_hash",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "PERSISTED",
+            "DUPLICATE",
+            "REVIEW",
+            "REJECTED",
+            "PENDING",
+            "FAILED"
+          ]
+        },
+        {
+          "name": "deduplication_result",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "NEW",
+            "REPEATED_IDEMPOTENT",
+            "SAME_EXTERNAL_ID",
+            "CONFLICT"
+          ]
+        },
+        {
+          "name": "opportunity_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "operator",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "review_reason",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_ingestions_key` ON `ingestions` (`idempotency_key`)",
+        "CREATE INDEX `idx_ingestions_identity` ON `ingestions` (`source`, `channel`, `external_id`)",
+        "CREATE INDEX `idx_ingestions_status` ON `ingestions` (`status`)"
       ]
     }
   ]
