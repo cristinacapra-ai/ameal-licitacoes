@@ -353,7 +353,51 @@ routerAdd(
 )
 
 // ---------------------------------------------------------------------------
-// Consulta do estado de uma ingestão pela chave (escopo restrito)
+// Listagem para ADMIN humano: monitorar confirmações, duplicidades e revisões.
+// NÃO é a rota do Ethos — essa é a de status, restrita a uma chave por vez.
+// ---------------------------------------------------------------------------
+routerAdd(
+  'GET',
+  '/backend/v1/ingestions',
+  (e) => {
+    const auth = e.auth
+    if (!auth || !auth.id) throw new UnauthorizedError('sessão ausente ou expirada')
+    if (auth.getBool('active') === false) throw new ForbiddenError('conta inativa')
+    if (auth.getString('profile') !== 'ADMIN') {
+      throw new ForbiddenError('somente ADMIN consulta as ingestões')
+    }
+    const query = e.requestInfo().query || {}
+    const status = String(query.status || '').trim()
+    const filtro = status ? 'status = {:s}' : 'id != ""'
+    const params = status ? { s: status } : {}
+    const registros = $app.findRecordsByFilter('ingestions', filtro, '-created', 300, 0, params)
+
+    const itens = []
+    const contagem = { PERSISTED: 0, DUPLICATE: 0, REVIEW: 0, REJECTED: 0, PENDING: 0, FAILED: 0 }
+    for (const r of registros) {
+      const s = r.getString('status')
+      if (contagem[s] !== undefined) contagem[s]++
+      itens.push({
+        ingestion_id: r.id,
+        idempotency_key: r.getString('idempotency_key'),
+        source: r.getString('source'),
+        channel: r.getString('channel'),
+        external_id: r.getString('external_id'),
+        status: s,
+        deduplication_result: r.getString('deduplication_result'),
+        opportunity_id: r.getString('opportunity_id'),
+        correlation_id: r.getString('correlation_id'),
+        review_reason: r.getString('review_reason'),
+        created: r.getString('created'),
+      })
+    }
+    return e.json(200, { ok: true, total: itens.length, contagem, ingestions: itens })
+  },
+  $apis.requireAuth(),
+)
+
+// ---------------------------------------------------------------------------
+// Consulta do estado de uma ingestão pela chave (escopo restrito ao Ethos)
 // ---------------------------------------------------------------------------
 routerAdd(
   'GET',
