@@ -291,12 +291,19 @@ routerAdd(
     const idsIncluidos = []
     for (const it of incluidos) idsIncluidos.push(it.publication_id)
     idsIncluidos.sort()
+    // O hash precisa cobrir os VALORES medidos, não só os IDs: se alguém corrige
+    // um horário, é um cálculo novo (CA-1-606), e não o relatório antigo de novo.
+    const valores = []
+    for (const it of incluidos) valores.push(it.publication_id + ':' + it.duracao_segundos)
+    valores.sort()
     const populacaoHash = $security.sha256(
       VERSAO_FORMULA +
         '|' +
         filtroPrefixo +
         '|' +
         idsIncluidos.join(',') +
+        '|' +
+        valores.join(',') +
         '|' +
         incluidos.length +
         '|' +
