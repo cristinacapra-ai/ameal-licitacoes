@@ -154,13 +154,22 @@ routerAdd(
       return Number.isFinite(t) ? t : null
     }
 
-    const todos = $app.findRecordsByFilter(
+    // População: filtro opcional por prefixo de publication_id, para que cada
+    // conjunto de prova seja calculado isoladamente (mudar o filtro cria um
+    // relatório novo — CA-1-606).
+    const filtroPrefixo = String(body.prefixo_publication_id || '').trim()
+    const todosBrutos = $app.findRecordsByFilter(
       'medicao_marcos',
       'ativo = true',
       'first_visible_at',
       5000,
       0,
     )
+    const todos = []
+    for (const r of todosBrutos) {
+      if (filtroPrefixo && r.getString('publication_id').indexOf(filtroPrefixo) !== 0) continue
+      todos.push(r)
+    }
 
     const incluidos = []
     const excluidos = []
@@ -283,7 +292,15 @@ routerAdd(
     for (const it of incluidos) idsIncluidos.push(it.publication_id)
     idsIncluidos.sort()
     const populacaoHash = $security.sha256(
-      VERSAO_FORMULA + '|' + idsIncluidos.join(',') + '|' + incluidos.length + '|' + diasUteis,
+      VERSAO_FORMULA +
+        '|' +
+        filtroPrefixo +
+        '|' +
+        idsIncluidos.join(',') +
+        '|' +
+        incluidos.length +
+        '|' +
+        diasUteis,
     )
 
     const resultado = {
