@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T12:23:18.502Z",
+  "generatedAt": "2026-11-19T12:30:23.062Z",
   "collections": [
     {
       "name": "users",
@@ -1689,6 +1689,18 @@
             "onCreate",
             "onUpdate"
           ]
+        },
+        {
+          "name": "bloco",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "elegivel_negocio",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
