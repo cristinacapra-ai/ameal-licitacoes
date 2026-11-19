@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T11:41:01.297Z",
+  "generatedAt": "2026-11-19T12:20:28.682Z",
   "collections": [
     {
       "name": "users",
@@ -1568,6 +1568,305 @@
         "CREATE UNIQUE INDEX `idx_triagem_propostas_event` ON `triagem_propostas` (`event_id`)",
         "CREATE INDEX `idx_triagem_propostas_op` ON `triagem_propostas` (`oportunidade`)",
         "CREATE INDEX `idx_triagem_propostas_estado` ON `triagem_propostas` (`estado`)"
+      ]
+    },
+    {
+      "name": "medicao_marcos",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "publication_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "oportunidade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "oportunidade_numero",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "canal",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fonte",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "source_published_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "source_seen_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "captured_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "persisted_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "first_visible_at",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "em_triagem_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "proposta_pronta_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "timezone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "correlation_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_medicao_marcos_pub` ON `medicao_marcos` (`publication_id`)",
+        "CREATE INDEX `idx_medicao_marcos_visivel` ON `medicao_marcos` (`first_visible_at`)"
+      ]
+    },
+    {
+      "name": "medicao_correcoes",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "publication_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "campos",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "autor_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "autor",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX `idx_medicao_correcoes_pub` ON `medicao_correcoes` (`publication_id`)"
+      ]
+    },
+    {
+      "name": "medicao_relatorios",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "relatorio_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "relogio",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "versao_formula",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "populacao_hash",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "casos_validos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "casos_excluidos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dias_uteis",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "p90_minutos",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "percentual_60min",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "veredito",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resultado",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "substituido",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_medicao_relatorios_id` ON `medicao_relatorios` (`relatorio_id`)",
+        "CREATE INDEX `idx_medicao_relatorios_hash` ON `medicao_relatorios` (`populacao_hash`)"
       ]
     }
   ]
