@@ -35,13 +35,21 @@ routerAdd(
       return Number.isFinite(t) ? t : null
     }
 
-    const todos = $app.findRecordsByFilter(
+    // Isola a população por prefixo de publication_id. Cada grupo de prova é
+    // calculado sozinho; mudar o filtro cria relatório novo (CA-1-606).
+    const filtroPrefixo = String(body.prefixo_publication_id || '').trim()
+    const todosBrutos = $app.findRecordsByFilter(
       'medicao_marcos',
       'ativo = true',
       'em_triagem_em',
       5000,
       0,
     )
+    const todos = []
+    for (const r of todosBrutos) {
+      if (filtroPrefixo && r.getString('publication_id').indexOf(filtroPrefixo) !== 0) continue
+      todos.push(r)
+    }
 
     // agrupa por bloco, validando cada caso
     const blocos = {}
@@ -184,7 +192,9 @@ routerAdd(
       vals.sort()
       partes.push(b + '[' + vals.join(',') + ']')
     }
-    const populacaoHash = $security.sha256(VERSAO_FORMULA + '|negocio|' + partes.join(';'))
+    const populacaoHash = $security.sha256(
+      VERSAO_FORMULA + '|negocio|' + filtroPrefixo + '|' + partes.join(';'),
+    )
 
     const resultado = {
       relogio: 'negocio',
