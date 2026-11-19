@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T12:54:16.848Z",
+  "generatedAt": "2026-11-19T13:42:55.401Z",
   "collections": [
     {
       "name": "users",
@@ -2050,6 +2050,356 @@
         "CREATE UNIQUE INDEX `idx_ingestions_key` ON `ingestions` (`idempotency_key`)",
         "CREATE INDEX `idx_ingestions_identity` ON `ingestions` (`source`, `channel`, `external_id`)",
         "CREATE INDEX `idx_ingestions_status` ON `ingestions` (`status`)"
+      ]
+    },
+    {
+      "name": "retencao_classes",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "classe",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "retencao_meses",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "retencao_dias",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartavel",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "base_legal",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_retencao_classe` ON `retencao_classes` (`classe`)"
+      ]
+    },
+    {
+      "name": "retencao_registros",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "rotulo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "classe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "vencimento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "legal_hold",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "motivo_hold",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descartado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX `idx_retencao_venc` ON `retencao_registros` (`vencimento`)"
+      ]
+    },
+    {
+      "name": "snapshots_logicos",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "snapshot_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "gerado_em",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "janela_horas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "escopo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contagens",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "conteudo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "integridade",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "origem",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_snapshot_logico_id` ON `snapshots_logicos` (`snapshot_id`)"
+      ]
+    },
+    {
+      "name": "backup_ensaios",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "ensaio_id",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "snapshot_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ambiente",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "isolado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contagem_antes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "contagem_restaurada",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reconciliado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "rpo_horas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "rto_horas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "rpo_limite_horas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "rto_limite_horas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dentro_dos_limites",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "veredito",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "detalhe",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate"
+          ]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_backup_ensaio_id` ON `backup_ensaios` (`ensaio_id`)"
       ]
     }
   ]
