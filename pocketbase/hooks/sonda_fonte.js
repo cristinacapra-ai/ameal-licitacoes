@@ -68,6 +68,8 @@ routerAdd(
     let amostra = null
     try {
       const externo = typeof corpo === 'object' ? corpo : JSON.parse(String(corpo))
+      const chavesTopo = externo ? Object.keys(externo) : []
+      const chavesD = externo && externo.d ? Object.keys(externo.d) : []
       const evXml = externo && externo.d && externo.d.EvXml ? String(externo.d.EvXml) : ''
       if (evXml) {
         const interno = JSON.parse(evXml)
@@ -97,6 +99,31 @@ routerAdd(
         ms,
         erro_parse: String((err && err.message) || err),
         diagnostico: 'Alcançou, mas o formato não é o esperado. A coleta deve pausar e avisar.',
+      })
+    }
+
+    if (!parseOk) {
+      let chavesTopo = []
+      let chavesD = []
+      try {
+        const externo = typeof corpo === 'object' ? corpo : JSON.parse(String(corpo))
+        chavesTopo = externo ? Object.keys(externo) : []
+        chavesD = externo && externo.d ? Object.keys(externo.d) : []
+      } catch (_) {}
+      return e.json(200, {
+        ok: true,
+        alcanca: true,
+        parse_ok: false,
+        status_http: status,
+        ms,
+        chaves_topo: chavesTopo,
+        chaves_d: chavesD,
+        corpo_ja_decodificado: typeof corpo === 'object',
+        amostra_corpo:
+          typeof corpo === 'object'
+            ? JSON.stringify(corpo).slice(0, 400)
+            : String(corpo).slice(0, 400),
+        aviso: 'Alcançou a fonte mas não encontrou a lista. Nada gravado.',
       })
     }
 
