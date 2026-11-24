@@ -47,6 +47,8 @@ routerAdd(
     }
 
     const status = resp.statusCode
+    // $http.send devolve `body` já decodificado quando a resposta é JSON;
+    // quando não é, devolve string. Tratamos os dois casos.
     const corpo = resp.body || ''
     if (status !== 200) {
       return e.json(502, {
@@ -65,7 +67,7 @@ routerAdd(
     let campos = []
     let amostra = null
     try {
-      const externo = JSON.parse(corpo)
+      const externo = typeof corpo === 'object' ? corpo : JSON.parse(String(corpo))
       const evXml = externo && externo.d && externo.d.EvXml ? String(externo.d.EvXml) : ''
       if (evXml) {
         const interno = JSON.parse(evXml)
@@ -105,7 +107,8 @@ routerAdd(
       alcanca: true,
       status_http: status,
       ms,
-      bytes: String(corpo).length,
+      bytes: typeof corpo === 'object' ? 0 : String(corpo).length,
+      corpo_ja_decodificado: typeof corpo === 'object',
       parse_ok: parseOk,
       registros,
       campos,
