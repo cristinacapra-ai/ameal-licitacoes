@@ -230,6 +230,7 @@ routerAdd(
 
     // ---- lê as linhas ----
     const linhas = []
+    let linhasIgnoradas = 0
     for (let i = linhaCabecalho; i < corpo.length; i++) {
       const c = celulas(corpo[i])
       if (c.every((x) => !x)) continue
@@ -239,6 +240,19 @@ routerAdd(
       const pasta = ler(c, ['PASTA', 'Pasta'])
       const numero = ler(c, ['OPORTUNIDADE', 'Nº Oportunidade', 'Numero Oportunidade', 'Número'])
       const solicitadoPor = ler(c, ['SOLICITADO POR', 'Solicitante'])
+
+      // Resíduo de formatação: a planilha real tem centenas de linhas quase
+      // vazias no fim da aba. Linha sem identidade nem conteúdo não é erro do
+      // usuário e não deve inflar o relatório de exceções — é ignorada e
+      // contabilizada à parte (Cristina, 24/11).
+      const temIdentidade = Boolean(pasta || numero)
+      const temConteudo = Boolean(
+        solicitadoPor || ler(c, ['CLIENTE', 'Cliente']) || ler(c, ['DATA FIM', 'Data Fim']),
+      )
+      if (!temIdentidade && !temConteudo) {
+        linhasIgnoradas++
+        continue
+      }
 
       // canal a partir de SOLICITADO POR — decisão Cristina 24/11
       const cn = canalDoTexto(solicitadoPor)
@@ -401,6 +415,7 @@ routerAdd(
       recorte: { aba: abaEscolhida, linha_cabecalho: linhaCabecalho, abas_encontradas: nomesAbas },
       contagens: {
         linhas_lidas: linhas.length,
+        linhas_ignoradas_sem_conteudo: linhasIgnoradas,
         novas,
         correspondentes,
         duplicadas_na_planilha: duplicadas,
@@ -416,6 +431,11 @@ routerAdd(
         relacao_cliente_vai_para_status: false,
         relacao_cliente_reprova: false,
         identidade: 'PASTA + OPORTUNIDADE',
+        emails: 'canal próprio EMAIL (o remetente vai em remetente_email)',
+        portais: 'cada portal de entrada é canal próprio',
+        pendente_decisao_humana: [
+          'STATUS da planilha: o significado dos três valores (CLIENTE, INTERESSADO, NOVO INTERESSADO) será respondido manualmente pela Cristina. Até lá o valor é preservado em relacao_cliente_origem_texto e NÃO é aplicado como etapa do fluxo.',
+        ],
       },
       aviso: 'Prévia somente leitura. Nenhum registro foi criado ou alterado.',
     })
