@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T14:28:17.256Z",
+  "generatedAt": "2026-11-24T12:55:26.892Z",
   "collections": [
     {
       "name": "users",
@@ -279,6 +279,19 @@
             "PETRONECT_DIRETO",
             "PETRONECT_PUBLICO",
             "SESC",
+            "EMAIL",
+            "PORTAL_TBG",
+            "PORTAL_ME",
+            "PORTAL_COUPA",
+            "PORTAL_ENERGISA",
+            "PORTAL_ARIBA",
+            "PORTAL_GEP",
+            "PORTAL_SEMAP",
+            "PORTAL_SENAC",
+            "PORTAL_EMAE",
+            "PORTAL_USIMINAS",
+            "PORTAL_TAP",
+            "PORTAL_NIMBI",
             "OUTRO"
           ]
         },
@@ -291,6 +304,19 @@
             "PETRONECT_DIRETO",
             "PETRONECT_PUBLICO",
             "SESC",
+            "EMAIL",
+            "PORTAL_TBG",
+            "PORTAL_ME",
+            "PORTAL_COUPA",
+            "PORTAL_ENERGISA",
+            "PORTAL_ARIBA",
+            "PORTAL_GEP",
+            "PORTAL_SEMAP",
+            "PORTAL_SENAC",
+            "PORTAL_EMAE",
+            "PORTAL_USIMINAS",
+            "PORTAL_TAP",
+            "PORTAL_NIMBI",
             "OUTRO"
           ]
         },
@@ -360,12 +386,37 @@
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "canal_origem_texto",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "relacao_cliente",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "CLIENTE",
+            "NOVO_INTERESSADO",
+            "INTERESSADO",
+            "NAO_INFORMADO"
+          ]
+        },
+        {
+          "name": "relacao_cliente_origem_texto",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
         "CREATE INDEX idx_oportunidades_status ON oportunidades (status)",
         "CREATE INDEX idx_oportunidades_canal ON oportunidades (canal)",
-        "CREATE INDEX idx_oportunidades_data_fim ON oportunidades (data_fim)"
+        "CREATE INDEX idx_oportunidades_data_fim ON oportunidades (data_fim)",
+        "CREATE INDEX idx_oportunidades_pasta_numero ON oportunidades (pasta, numero_oportunidade)"
       ]
     },
     {

@@ -1,8 +1,21 @@
-// F1-T038 / SPEC-1-102 — prévia da planilha: lê, classifica e devolve relatório.
+// F1-T038/REV — prévia da planilha: lê, classifica e devolve relatório.
 // NÃO grava nada: rota somente leitura (RN-201).
-// Usa o leitor de documentos nativo da plataforma ($documents.toMarkdown), sem dependência externa.
-// RN-202 duplicata por chave canal+número; RN-203 status sem equivalência preservado;
-// RN-205 data inválida, obrigatório vazio e vocabulário desconhecido viram exceção.
+//
+// REVISÃO de 24/11/2026, guiada pelas decisões da Cristina (Operação) sobre a
+// planilha real da A&M (rev33):
+//
+//   - canal sai de `SOLICITADO POR` (por onde ENTRA), não de `MODO DE ENVIO`
+//     (por onde SAI). Cada portal de entrada é um canal próprio; EMAIL idem.
+//   - `STATUS` da planilha é a relação do cliente com a A&M, não a etapa do
+//     fluxo: vai para `relacao_cliente` e nunca para `status`.
+//   - identidade da licitação é PASTA + OPORTUNIDADE.
+//   - modalidade: traduz o óbvio, o resto fica para revisão humana sem eliminar.
+//
+// O leitor aceita os nomes REAIS da planilha (OPORTUNIDADE, SOLICITADO POR,
+// SERVIÇO, DATA INICIO, HORA FIM, VIGENCIA CONTRATUAL) e também os nomes que a
+// SPEC usa — sem obrigar ninguém a renomear coluna no arquivo.
+//
+// Toda a lógica vive DENTRO do callback.
 
 routerAdd(
   'POST',
@@ -24,13 +37,10 @@ routerAdd(
       )
     }
     const arquivo = arquivos[0]
-
     const nome = String(arquivo.name || '')
     if (nome && !/\.(xlsx|xls|csv)$/i.test(nome)) {
       throw new BadRequestError('formato não aceito: envie .xlsx, .xls ou .csv')
     }
-
-    // O hash é calculado sobre o conteúdo lido, mais abaixo.
 
     const body = e.requestInfo().body || {}
     const abaEscolhida = String(body.aba || '').trim()
@@ -69,9 +79,7 @@ routerAdd(
     const abas = blocos.filter((b) => b.linhas.length > 0)
     const nomesAbas = abas.map((b) => b.nome || 'Aba 1')
 
-    if (abas.length === 0) {
-      throw new BadRequestError('nenhuma tabela foi encontrada na planilha')
-    }
+    if (abas.length === 0) throw new BadRequestError('nenhuma tabela foi encontrada na planilha')
     if (!abaEscolhida) {
       throw new BadRequestError(
         'escolha a aba do recorte. Abas encontradas: ' + nomesAbas.join(', '),
@@ -92,61 +100,102 @@ routerAdd(
         .map((c) => c.trim().replace(/\\\|/g, '|'))
 
     const tabela = abas[idxAba].linhas
-    const ehSeparador = (linha) => /^\|[\s:\-|]+\|$/.test(linha)
+    const ehSeparador = (l) => /^\|[\s:\-|]+\|$/.test(l)
     const corpo = tabela.filter((l) => !ehSeparador(l))
     if (corpo.length < linhaCabecalho) {
       throw new BadRequestError('a aba escolhida não tem o cabeçalho na linha indicada')
     }
 
-    const cabecalho = celulas(corpo[linhaCabecalho - 1]).map((c) => c.toLowerCase())
-    const col = {}
-    cabecalho.forEach((nomeCol, i) => {
-      if (nomeCol) col[nomeCol] = i
+    // cabeçalho normalizado: minúsculas, sem acento, sem pontuação — a planilha
+    // real e a SPEC escrevem o mesmo conceito de formas diferentes
+    const semAcento = (t) =>
+      String(t)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+    const norm = (t) =>
+      semAcento(t)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+
+    const cabecalhoBruto = celulas(corpo[linhaCabecalho - 1])
+    const idxPorNome = {}
+    cabecalhoBruto.forEach((nomeCol, i) => {
+      const k = norm(nomeCol)
+      if (k && idxPorNome[k] === undefined) idxPorNome[k] = i
     })
 
-    const pegar = (linhaCelulas, nomeCol) => {
-      const i = col[nomeCol.toLowerCase()]
-      if (i === undefined) return ''
-      const v = linhaCelulas[i]
-      if (v === undefined || v === null) return ''
-      return String(v).trim()
+    // aliases: primeiro o nome real da planilha da A&M, depois o nome da SPEC
+    const ler = (c, aliases) => {
+      for (const a of aliases) {
+        const i = idxPorNome[norm(a)]
+        if (i !== undefined) {
+          const v = c[i]
+          if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim()
+        }
+      }
+      return ''
     }
 
-    // ---- vocabulários (RN-203: só equivalência explícita, sem inferência) ----
-    const mapCanal = {
-      'petronect público': 'PETRONECT_PUBLICO',
-      'petronect publico': 'PETRONECT_PUBLICO',
+    // ---- mapa do canal: a planilha escreve com erros e grafias livres ----
+    // chave: texto normalizado de SOLICITADO POR
+    const mapaCanal = {
+      petronect: 'PETRONECT_DIRETO',
       'petronect direto': 'PETRONECT_DIRETO',
+      'petronect publico': 'PETRONECT_PUBLICO',
+      'portal sesc': 'SESC',
       sesc: 'SESC',
-      outro: 'OUTRO',
+      'portal tbg': 'PORTAL_TBG',
+      'portal me': 'PORTAL_ME',
+      me: 'PORTAL_ME',
+      'portal coupa': 'PORTAL_COUPA',
+      'portal energisa': 'PORTAL_ENERGISA',
+      'portal enegisa': 'PORTAL_ENERGISA', // grafia errada que existe na planilha
+      'portal ariba': 'PORTAL_ARIBA',
+      'portal arriba': 'PORTAL_ARIBA', // idem
+      'portal gep': 'PORTAL_GEP',
+      geppsmart: 'PORTAL_GEP',
+      gepsmart: 'PORTAL_GEP',
+      'gep smart': 'PORTAL_GEP',
+      'gep.smart': 'PORTAL_GEP',
+      'portal semap': 'PORTAL_SEMAP',
+      'usemol semap': 'PORTAL_SEMAP',
+      'usemol semapi': 'PORTAL_SEMAP',
+      'portal senac': 'PORTAL_SENAC',
+      'portal emae': 'PORTAL_EMAE',
+      'portal usiminas': 'PORTAL_USIMINAS',
+      'portal tap': 'PORTAL_TAP',
+      nimbi: 'PORTAL_NIMBI',
+      'portal nimbi': 'PORTAL_NIMBI',
     }
-    const mapStatus = {
-      nova: 'NOVA',
-      'em triagem': 'EM_TRIAGEM',
-      'pendente de confirmação': 'PENDENTE_DE_CONFIRMACAO',
-      'pendente de confirmacao': 'PENDENTE_DE_CONFIRMACAO',
-      'aguardando validação': 'AGUARDANDO_VALIDACAO',
-      'aguardando validacao': 'AGUARDANDO_VALIDACAO',
-      'pronta para orçamento': 'PRONTA_PARA_ORCAMENTO',
-      'pronta para orcamento': 'PRONTA_PARA_ORCAMENTO',
-      encaminhada: 'ENCAMINHADA',
-      declinada: 'DECLINADA',
-      vencida: 'VENCIDA',
-      encerrada: 'ENCERRADA',
+
+    // EMAIL de alguém da equipe: é canal próprio; guarda quem mandou no detalhe
+    const canalDoTexto = (texto) => {
+      const k = norm(texto)
+      if (!k) return { canal: '', remetente: '' }
+      if (k.indexOf('email ') === 0 || k === 'email' || k === 'e mail') {
+        const resto = k.replace(/^e ?mail/, '').trim()
+        return { canal: 'EMAIL', remetente: resto }
+      }
+      if (mapaCanal[k]) return { canal: mapaCanal[k], remetente: '' }
+      // portal não catalogado continua sendo portal: canal próprio genérico
+      if (k.indexOf('portal') === 0) return { canal: 'OUTRO', remetente: '' }
+      return { canal: '', remetente: '' }
     }
-    const mapModalidade = {
-      'pregão eletrônico': 'PREGAO_ELETRONICO',
-      'pregao eletronico': 'PREGAO_ELETRONICO',
-      'pregão presencial': 'PREGAO_PRESENCIAL',
-      'pregao presencial': 'PREGAO_PRESENCIAL',
-      concorrência: 'CONCORRENCIA',
-      concorrencia: 'CONCORRENCIA',
-      convite: 'CONVITE',
-      dispensa: 'DISPENSA',
-      inexigibilidade: 'INEXIGIBILIDADE',
-      cotação: 'COTACAO',
+
+    // ---- modalidade: traduz o óbvio, o resto vai para revisão (Cristina) ----
+    const mapaModalidade = {
       cotacao: 'COTACAO',
-      outra: 'OUTRA',
+      'disp aberta': 'OUTRA',
+      rodizio: 'OUTRA',
+      convite: 'CONVITE',
+    }
+
+    // ---- relação do cliente: NUNCA vai para status (Cristina) ----
+    const mapaRelacao = {
+      cliente: 'CLIENTE',
+      'novo interessado': 'NOVO_INTERESSADO',
+      interessado: 'INTERESSADO',
     }
 
     const isoValido = (ano, mes, dia) => {
@@ -187,100 +236,100 @@ routerAdd(
       const numeroLinha = i + 1
       const excecoes = []
 
-      const canalOriginal = pegar(c, 'Canal')
-      const canal = mapCanal[canalOriginal.toLowerCase()] || ''
-      if (!canal) {
+      const pasta = ler(c, ['PASTA', 'Pasta'])
+      const numero = ler(c, ['OPORTUNIDADE', 'Nº Oportunidade', 'Numero Oportunidade', 'Número'])
+      const solicitadoPor = ler(c, ['SOLICITADO POR', 'Solicitante'])
+
+      // canal a partir de SOLICITADO POR — decisão Cristina 24/11
+      const cn = canalDoTexto(solicitadoPor)
+      if (!cn.canal) {
         excecoes.push({
           campo: 'canal',
-          motivo: 'canal não reconhecido (não inferimos pelo texto)',
-          valor_original: canalOriginal,
+          motivo:
+            'não foi possível saber por onde a licitação entrou (SOLICITADO POR vazio ou desconhecido)',
+          valor_original: solicitadoPor,
         })
       }
 
-      const statusOriginal = pegar(c, 'Status')
-      const status = mapStatus[statusOriginal.toLowerCase()] || ''
-      if (!status) {
-        excecoes.push({
-          campo: 'status',
-          motivo: 'status sem equivalência aprovada',
-          valor_original: statusOriginal,
-        })
-      }
+      // relação do cliente — informativo, nunca reprova
+      const statusPlanilha = ler(c, ['STATUS'])
+      const relacao = mapaRelacao[norm(statusPlanilha)] || 'NAO_INFORMADO'
 
-      const modalidadeOriginal = pegar(c, 'Modalidade')
-      const modalidade = mapModalidade[modalidadeOriginal.toLowerCase()] || ''
-      if (!modalidade) {
-        excecoes.push({
-          campo: 'modalidade',
-          motivo: 'modalidade não reconhecida',
-          valor_original: modalidadeOriginal,
-        })
-      }
+      // modalidade: sem equivalência vai para revisão, não para exceção que reprova
+      const modalidadeTexto = ler(c, ['MODALIDADE', 'Modalidade'])
+      const modalidade = mapaModalidade[norm(modalidadeTexto)] || ''
+      let modalidadeRevisao = ''
+      if (!modalidade && modalidadeTexto) modalidadeRevisao = modalidadeTexto
 
-      const dIni = normalizarData(pegar(c, 'Data Início'))
-      const dFim = normalizarData(pegar(c, 'Data Fim'))
-      if (!dIni.ok) {
-        excecoes.push({
-          campo: 'data_inicio',
-          motivo: dIni.motivo,
-          valor_original: pegar(c, 'Data Início'),
-        })
-      }
+      const dIni = normalizarData(ler(c, ['DATA INICIO', 'Data Início', 'Data Inicio']))
+      const dFim = normalizarData(ler(c, ['DATA FIM', 'Data Fim']))
       if (!dFim.ok) {
         excecoes.push({
           campo: 'data_fim',
           motivo: dFim.motivo,
-          valor_original: pegar(c, 'Data Fim'),
+          valor_original: ler(c, ['DATA FIM', 'Data Fim']),
         })
       }
       if (dIni.ok && dFim.ok && dFim.iso < dIni.iso) {
         excecoes.push({
           campo: 'data_fim',
           motivo: 'data de fim anterior à data de início',
-          valor_original: pegar(c, 'Data Fim') + ' x ' + pegar(c, 'Data Início'),
+          valor_original:
+            ler(c, ['DATA FIM', 'Data Fim']) + ' x ' + ler(c, ['DATA INICIO', 'Data Início']),
         })
       }
 
-      const obrigatorios = {
-        Cliente: 'cliente',
-        'Serviço / Objeto': 'servico_objeto',
-        Solicitante: 'solicitante',
-        'Hora Encerramento': 'hora_encerramento',
-        Vigência: 'vigencia',
-        'Nº Oportunidade': 'numero_oportunidade',
+      const cliente = ler(c, ['CLIENTE', 'Cliente'])
+      const servico = ler(c, ['SERVIÇO', 'Servico', 'Serviço / Objeto'])
+      if (!cliente) {
+        excecoes.push({ campo: 'cliente', motivo: 'campo obrigatório vazio', valor_original: '' })
       }
-      for (const rotulo in obrigatorios) {
-        if (!pegar(c, rotulo)) {
-          excecoes.push({
-            campo: obrigatorios[rotulo],
-            motivo: 'campo obrigatório vazio',
-            valor_original: '',
-          })
-        }
+      if (!servico) {
+        excecoes.push({
+          campo: 'servico_objeto',
+          motivo: 'campo obrigatório vazio',
+          valor_original: '',
+        })
+      }
+      // identidade é PASTA + OPORTUNIDADE (decisão Cristina 24/11)
+      if (!pasta) {
+        excecoes.push({
+          campo: 'pasta',
+          motivo: 'pasta vazia: a identidade da licitação é pasta + número',
+          valor_original: '',
+        })
+      }
+      if (!numero) {
+        excecoes.push({
+          campo: 'numero_oportunidade',
+          motivo: 'número da oportunidade vazio',
+          valor_original: '',
+        })
       }
 
-      const numeroOportunidade = pegar(c, 'Nº Oportunidade')
-      const chave = canal && numeroOportunidade ? canal + '::' + numeroOportunidade : ''
+      const chave = pasta && numero ? cn.canal + '::' + pasta + '::' + numero : ''
 
       linhas.push({
         linha: numeroLinha,
         chave,
-        numero_oportunidade: numeroOportunidade,
-        pasta: pegar(c, 'Pasta'),
-        canal_original: canalOriginal,
-        canal: canal || null,
-        status_original: statusOriginal,
-        status: status || null,
-        modalidade_original: modalidadeOriginal,
+        pasta,
+        numero_oportunidade: numero,
+        canal_origem_texto: solicitadoPor,
+        canal: cn.canal || null,
+        remetente_email: cn.remetente || null,
+        relacao_cliente: relacao,
+        relacao_cliente_origem_texto: statusPlanilha,
+        modalidade_original: modalidadeTexto,
         modalidade: modalidade || null,
-        cliente: pegar(c, 'Cliente'),
-        servico_objeto: pegar(c, 'Serviço / Objeto'),
-        solicitante: pegar(c, 'Solicitante'),
+        modalidade_revisao: modalidadeRevisao || null,
+        cliente,
+        servico_objeto: servico,
+        solicitante: solicitadoPor,
         data_inicio: dIni.ok ? dIni.iso : null,
         data_fim: dFim.ok ? dFim.iso : null,
-        hora_encerramento: pegar(c, 'Hora Encerramento'),
-        vigencia: pegar(c, 'Vigência'),
-        valor_apresentado: pegar(c, 'Valor apresentado'),
+        hora_encerramento: ler(c, ['HORA FIM', 'Hora Encerramento']),
+        vigencia: ler(c, ['VIGENCIA CONTRATUAL', 'Vigência', 'Vigencia']),
+        valor_apresentado: ler(c, ['VALOR APRESENTADO', 'Valor apresentado']),
         excecoes,
       })
     }
@@ -296,8 +345,9 @@ routerAdd(
       const atuais = $app.findRecordsByFilter('oportunidades', 'id != ""', '-created', 2000, 0)
       for (const r of atuais) {
         const cAnal = r.getString('canal')
-        const nOport = r.getString('numero_oportunidade')
-        if (cAnal && nOport) existentes[cAnal + '::' + nOport] = r.id
+        const p = r.getString('pasta')
+        const n = r.getString('numero_oportunidade')
+        if (cAnal && n) existentes[cAnal + '::' + p + '::' + n] = r.id
       }
     } catch (_) {}
 
@@ -305,8 +355,9 @@ routerAdd(
     let correspondentes = 0
     let duplicadas = 0
     let totalExcecoes = 0
+    let emRevisaoModalidade = 0
     const porCanal = {}
-    const porStatus = {}
+    const porRelacao = {}
 
     for (const l of linhas) {
       if (l.excecoes.length > 0) {
@@ -322,27 +373,24 @@ routerAdd(
         l.classificacao = 'nova'
         novas++
       }
+      if (l.modalidade_revisao) emRevisaoModalidade++
       const ck = l.canal || 'não reconhecido'
       porCanal[ck] = (porCanal[ck] || 0) + 1
-      const sk = l.status || 'não mapeado'
-      porStatus[sk] = (porStatus[sk] || 0) + 1
+      porRelacao[l.relacao_cliente] = (porRelacao[l.relacao_cliente] || 0) + 1
     }
 
-    // hash sobre o conteúdo lido: mesmo arquivo + mesma aba = mesmo hash (CA-1-201)
     const hashArquivo = 'sha' + $security.sha256(markdown).slice(0, 40)
 
     $app
       .logger()
       .info(
-        'f1t038_previa',
+        'f1t038_previa_rev',
         'aba',
         abaEscolhida,
         'linhas',
         linhas.length,
         'excecoes',
         totalExcecoes,
-        'hash',
-        hashArquivo.slice(0, 12),
       )
 
     return e.json(200, {
@@ -357,10 +405,18 @@ routerAdd(
         correspondentes,
         duplicadas_na_planilha: duplicadas,
         excecoes: totalExcecoes,
+        modalidade_em_revisao: emRevisaoModalidade,
       },
       por_canal: porCanal,
-      por_status: porStatus,
+      por_relacao_cliente: porRelacao,
       linhas,
+      decisao_cristina: {
+        canal_de: 'SOLICITADO POR (por onde a licitação entra)',
+        modo_envio_explicacao: 'MODO DE ENVIO é por onde a proposta sai; não define canal',
+        relacao_cliente_vai_para_status: false,
+        relacao_cliente_reprova: false,
+        identidade: 'PASTA + OPORTUNIDADE',
+      },
       aviso: 'Prévia somente leitura. Nenhum registro foi criado ou alterado.',
     })
   },
