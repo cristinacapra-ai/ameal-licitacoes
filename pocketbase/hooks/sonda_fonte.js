@@ -1,10 +1,14 @@
-// F2-T050 / SPEC-2-201 — sonda da fonte pública da Petronect feita DE DENTRO do
+// F2-T050 / SPEC-2-201 — sonda da fonte pública da Petronect, feita DE DENTRO do
 // ambiente que vai rodar a coleta.
 //
 // A pergunta que esta rota responde não é "a Petronect responde?" — ela responde
-// bem da máquina de desenvolvimento. A pergunta é: o ambiente de execução da
-// coleta alcança a Petronect? Isso muda o desenho (Skip Cloud x Ethos agendado) e
-// é o primeiro critério da F2-T050.
+// bem de qualquer máquina de desenvolvimento. A pergunta é: **o ambiente de
+// execução da coleta alcança a Petronect?** Isso decide entre Skip Cloud e Ethos
+// agendado e é o primeiro critério binário da F2-T050.
+//
+// A lista inteira vem numa única requisição (a paginação da tela é feita no
+// navegador, clicar em "Next" não chama nada). O JSON traz `d.EvXml`, que é um
+// TEXTO contendo outro JSON; a lista está em `TAB`.
 //
 // Somente leitura: uma requisição, nada é gravado. Rota de diagnóstico, ADMIN.
 routerAdd(
@@ -27,7 +31,7 @@ routerAdd(
       resp = $http.send({
         url: url,
         method: 'GET',
-        headers: { Accept: 'application/json', 'User-Agent': 'AMEAL-Portal/1.0' },
+        headers: { Accept: 'application/json' },
         timeout: 60,
       })
     } catch (err) {
@@ -35,61 +39,74 @@ routerAdd(
     }
     const ms = new Date().getTime() - t0
 
+    // $http.send só lança em falha de transporte (DNS, TLS, timeout, recusa).
     if (erro) {
+      $app.logger().error('f2t050_sonda_transporte', 'erro', erro)
       return e.json(502, {
         ok: false,
         alcanca: false,
         erro,
         ms,
         diagnostico:
-          'O ambiente de execução NÃO alcançou a Petronect. A coleta não pode rodar daqui — decidir entre Ethos agendado ou navegador.',
+          'O ambiente de execução NÃO alcançou a Petronect. A coleta não pode rodar daqui: decidir entre Ethos agendado ou navegador.',
       })
     }
 
     const status = resp.statusCode
-    // $http.send devolve `body` já decodificado quando a resposta é JSON;
-    // quando não é, devolve string. Tratamos os dois casos.
-    const corpo = resp.body || ''
     if (status !== 200) {
+      const amostra = (function () {
+        try {
+          const bytes = resp.body || []
+          let s = ''
+          const limite = Math.min(bytes.length, 300)
+          for (let i = 0; i < limite; i++) s += String.fromCharCode(bytes[i])
+          return s
+        } catch (_) {
+          return ''
+        }
+      })()
       return e.json(502, {
         ok: false,
         alcanca: false,
         status_http: status,
         ms,
-        amostra: String(corpo).slice(0, 300),
+        amostra,
         diagnostico: 'Resposta diferente de 200. Nada foi coletado.',
       })
     }
 
-    // o JSON traz d.EvXml, que é um TEXTO contendo outro JSON
-    let registros = 0
-    let parseOk = false
-    let campos = []
-    let amostra = null
+    // res.json já vem decodificado pela plataforma
+    let externo = resp.json
+    if (!externo) {
+      return e.json(502, {
+        ok: false,
+        alcanca: true,
+        parse_ok: false,
+        status_http: status,
+        ms,
+        diagnostico: 'Alcançou, mas a resposta não veio como JSON. A coleta deve pausar e avisar.',
+      })
+    }
+
+    // o payload real é d.EvXml: um TEXTO que contém outro JSON
+    const evXml = externo && externo.d && externo.d.EvXml ? String(externo.d.EvXml) : ''
+    if (!evXml) {
+      return e.json(502, {
+        ok: false,
+        alcanca: true,
+        parse_ok: false,
+        status_http: status,
+        ms,
+        chaves_topo: Object.keys(externo),
+        chaves_d: externo && externo.d ? Object.keys(externo.d) : [],
+        diagnostico: 'Alcançou e veio JSON, mas sem d.EvXml. Formato mudou: a coleta deve pausar.',
+      })
+    }
+
+    let tab = []
     try {
-      const externo = typeof corpo === 'object' ? corpo : JSON.parse(String(corpo))
-      const chavesTopo = externo ? Object.keys(externo) : []
-      const chavesD = externo && externo.d ? Object.keys(externo.d) : []
-      const evXml = externo && externo.d && externo.d.EvXml ? String(externo.d.EvXml) : ''
-      if (evXml) {
-        const interno = JSON.parse(evXml)
-        const tab = (interno && interno.TAB) || []
-        parseOk = true
-        registros = tab.length
-        if (registros > 0) {
-          campos = Object.keys(tab[0])
-          const r = tab[0]
-          amostra = {
-            OPPORT_NUM: r.OPPORT_NUM,
-            COMPANY_DESC: r.COMPANY_DESC,
-            OPPORT_TYPE: r.OPPORT_TYPE,
-            DISPUTE_MODE: r.DISPUTE_MODE,
-            END_DATE: r.END_DATE,
-            END_HOUR: r.END_HOUR,
-            NAT_COVERAGE: r.NAT_COVERAGE,
-          }
-        }
-      }
+      const interno = JSON.parse(evXml)
+      tab = (interno && interno.TAB) || []
     } catch (err) {
       return e.json(502, {
         ok: false,
@@ -98,33 +115,26 @@ routerAdd(
         status_http: status,
         ms,
         erro_parse: String((err && err.message) || err),
-        diagnostico: 'Alcançou, mas o formato não é o esperado. A coleta deve pausar e avisar.',
+        amostra_evxml: evXml.slice(0, 200),
+        diagnostico: 'd.EvXml não é JSON válido. Formato mudou: a coleta deve pausar.',
       })
     }
 
-    if (!parseOk) {
-      let chavesTopo = []
-      let chavesD = []
-      try {
-        const externo = typeof corpo === 'object' ? corpo : JSON.parse(String(corpo))
-        chavesTopo = externo ? Object.keys(externo) : []
-        chavesD = externo && externo.d ? Object.keys(externo.d) : []
-      } catch (_) {}
-      return e.json(200, {
-        ok: true,
-        alcanca: true,
-        parse_ok: false,
-        status_http: status,
-        ms,
-        chaves_topo: chavesTopo,
-        chaves_d: chavesD,
-        corpo_ja_decodificado: typeof corpo === 'object',
-        amostra_corpo:
-          typeof corpo === 'object'
-            ? JSON.stringify(corpo).slice(0, 400)
-            : String(corpo).slice(0, 400),
-        aviso: 'Alcançou a fonte mas não encontrou a lista. Nada gravado.',
-      })
+    const registros = tab.length
+    const campos = registros > 0 ? Object.keys(tab[0]) : []
+    const amostra = registros > 0 ? tab[0] : null
+
+    // contagens que importam para o mapeamento da T050
+    const tipos = {}
+    const empresas = {}
+    const cobertura = {}
+    for (const r of tab) {
+      const t = String(r.OPPORT_TYPE || '')
+      tipos[t] = (tipos[t] || 0) + 1
+      const c = String(r.COMPANY_DESC || '')
+      empresas[c] = (empresas[c] || 0) + 1
+      const n = String(r.NAT_COVERAGE || '')
+      cobertura[n] = (cobertura[n] || 0) + 1
     }
 
     $app.logger().info('f2t050_sonda', 'status', status, 'registros', registros, 'ms', ms)
@@ -134,13 +144,28 @@ routerAdd(
       alcanca: true,
       status_http: status,
       ms,
-      bytes: typeof corpo === 'object' ? 0 : String(corpo).length,
-      corpo_ja_decodificado: typeof corpo === 'object',
-      parse_ok: parseOk,
+      parse_ok: true,
       registros,
       campos,
-      amostra,
-      cache_control: resp.header ? String(resp.header.get('Cache-Control') || '') : '',
+      campos_total: campos.length,
+      por_tipo: tipos,
+      por_empresa: empresas,
+      por_cobertura: cobertura,
+      amostra: amostra
+        ? {
+            OPPORT_NUM: amostra.OPPORT_NUM,
+            COMPANY_DESC: amostra.COMPANY_DESC,
+            OPPORT_DESCR: amostra.OPPORT_DESCR,
+            DESC_OBJ_CONTRAT: amostra.DESC_OBJ_CONTRAT,
+            OPPORT_TYPE: amostra.OPPORT_TYPE,
+            DISPUTE_MODE: amostra.DISPUTE_MODE,
+            START_DATE: amostra.START_DATE,
+            END_DATE: amostra.END_DATE,
+            END_HOUR: amostra.END_HOUR,
+            NAT_COVERAGE: amostra.NAT_COVERAGE,
+            REGIONS: String(amostra.REGIONS || '').slice(0, 200),
+          }
+        : null,
       aviso: 'Sonda somente leitura. Nenhum dado foi gravado no portal.',
     })
   },
